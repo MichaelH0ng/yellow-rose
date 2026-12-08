@@ -77,6 +77,7 @@ h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:500;margin:0;line-heig
 .link{background:none;border:0;color:var(--ink);text-decoration:underline;padding:8px;min-height:40px}
 .row{display:flex;gap:10px;align-items:center}
 .row>.btn{flex:1}
+.dc .btn{flex:1 1 auto;font-size:14px;padding:6px 8px;white-space:nowrap}
 .kv{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}
 .kv>span:first-child{color:var(--ink3)}
@@ -192,7 +193,7 @@ const PAST=[{n:'Fall Food Drive',d:'Nov 21',c:'Philanthropy'},{n:'Bake Sale',d:'
 const NOW='6:41 PM';
 
 function seed(){return{
- role:'member',sit:'paid',host:true,hostMob:false,notesOpen:false,demoOpen:false,
+ role:'member',sit:'paid',host:true,hostMob:false,lapMob:false,toastIn:'',notesOpen:false,demoOpen:false,
  stack:[{s:'home'}],tab:'home',sheet:null,
  l:{director:'dhome',big3:'review',jboard:'apps',finance:'disc'},lp:null,
  committee:'Brotherhood',
@@ -278,11 +279,15 @@ const mtop=(sub,back=true)=>`<div class="mt">${back?'<button class="btn ghost sm
 const stChip=s=>`<span class="chip ${s==='Published'||s==='Approved'?'ok':s==='Sent back'||s==='Denied'||s==='Rejected'?'r':'g'}">${s}</span>`;
 
 /* ---------- MEMBER SCREENS ---------- */
+const dirName=()=>S.committee==='Business Development Chair'?'Business Development Chair':S.committee+' director';
+function dirCard(){const q=S.hours.filter(h=>h.st==='Pending'&&APPROVER[h.cat]===S.committee).length;const mine=S.events.filter(e=>e.by===S.committee);const pend=mine.filter(e=>e.status==='Pending review').length,back=mine.filter(e=>e.status==='Sent back').length;
+ return `<div class="card" style="border-color:#D9C79A;background:#FFFCF5"><div class="lbl">Director tools · ${dirName()}</div><div class="big" style="font-size:23px">${q} hour submission${q===1?'':'s'} to approve</div><div class="sub">Your events: ${pend} pending review · ${back} sent back</div><div class="row dc" style="margin-top:10px;gap:8px"><button class="btn sm" data-a="dgo|dhome">My events</button><button class="btn sm" data-a="dgo|create">New event</button><button class="btn sm" data-a="dgo|hours">Approve hours</button></div>${mob()?'':'<div class="muted" style="margin-top:8px">Opens on your laptop, on the right.</div>'}</div>`}
 const MS={};
 MS.home=()=>{
  const used=myAbs(),lim=limitOf(ME),good=used<=lim,mx=E('mixer'),r=S.rsvp.mixer;
  const fees=owedFees();
  return `<div class="mt"><div class="grow"><div class="muted">Alpha Kappa Psi · Pi Rho</div><h1 style="font-size:34px">December 2026</h1></div><button class="av" data-a="sheet|me" aria-label="Your profile">MH</button></div>
+ ${S.role==='director'?dirCard():''}
  <div class="card"><div class="lbl">Standing</div><div class="big"><span class="dot${good?'':' r'}"></span>${good?'Good standing':'Not in good standing'}</div><div class="sub"><b style="color:var(--goldink)">${used}</b> of ${lim} absences used</div><button class="btn sm" style="margin-top:10px" data-a="go|standing">View standing</button></div>
  <div class="card"><div class="lbl">Dues</div>${duesOwed()?'<div class="big" style="color:var(--goldink)">$270 owed by Dec 15</div>':'<div class="big"><span class="dot"></span>Paid for this semester</div>'}<div class="sub">Status from Billhighway</div><button class="btn sm" style="margin-top:10px" data-a="tab|dues">View dues status</button></div>
  ${fees.map(e=>`<div class="card" style="border-color:#E3D3AC;background:#FFFCF5"><div class="lbl">Event fee</div><div class="big" style="font-size:22px;color:var(--goldink)">$${e.fee} owed · ${esc(e.name)}</div><div class="sub">${S.rsvp[e.id].requested?'Your host admitted you without payment, so the fee was requested.':'You chose pay later.'}</div><button class="btn gold sm" style="margin-top:10px" data-a="go|pay|${e.id}|home">Pay $${e.fee} now</button></div>`).join('')}
@@ -440,7 +445,7 @@ function sheetHTML(){const s=S.sheet;if(!s)return '';let b='';
  return `<div class="sheet" data-a="closeSheet"><div data-stop="1" role="dialog" aria-modal="true">${b}</div></div>`}
 
 function memberPhone(){const c=cur();const noNav=['scan','login','result','pay','rsvpDone','hoursDone'].includes(c.s);
- return `<div class="phone"><div class="pb" data-scroll="m-${c.s}">${MS[c.s](c.p||{})}</div>${noNav?'':`<nav class="nav" aria-label="Main">${['home','events','hours','dues'].map(t=>`<button data-a="tab|${t}"${S.tab===t?' aria-current="page"':''}>${ic[t]}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</nav>`}${sheetHTML()}${S.toast&&S.role==='member'?`<div class="toast" role="status">${esc(S.toast)}</div>`:''}</div>`}
+ return `<div class="phone"><div class="pb" data-scroll="m-${c.s}">${MS[c.s](c.p||{})}</div>${noNav?'':`<nav class="nav" aria-label="Main">${['home','events','hours','dues'].map(t=>`<button data-a="tab|${t}"${S.tab===t?' aria-current="page"':''}>${ic[t]}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</nav>`}${sheetHTML()}${S.toast&&(S.role==='member'||S.toastIn==='phone')?`<div class="toast" role="status">${esc(S.toast)}</div>`:''}</div>`}
 
 function hostPhone(){const latest=S.scans.find(x=>x.st==='fee');
  const lab={ok:'<span class="dot"></span>Paid, admitted',fee:'<span class="dot r"></span>$15 unpaid, not admitted',dues:'<span class="dot r"></span>Dues unpaid, not admitted',adm:'<span class="dot g"></span>Admitted, $15 requested'};
@@ -557,7 +562,7 @@ function laptop(){const r=S.role;const scr=S.l[r];
  const who=r==='director'?`<label for="comm" class="muted">Signed in as</label><select id="comm" data-k="committee" data-r="1">${COMMS.map(c=>`<option${c===S.committee?' selected':''}>${c}</option>`).join('')}</select><span>${S.committee==='Business Development Chair'?'':'Committee · '}Director view</span>`:{big3:'Big three view',jboard:'J-Board view',finance:'Finance Chair view'}[r];
  const curNav=scr==='edit'||scr==='saved'?'dhome':scr;
  return `<div class="lap"><div class="lh"><h2>Yellow Rose</h2><nav class="lnav">${nav.map(([k,l])=>`<button data-a="${k==='create'?'newEvent':'lgo|'+k}"${curNav===k?' aria-current="page"':''}>${l}</button>`).join('')}</nav><div class="who">${who}</div></div>
- <div class="lb" data-scroll="l-${r}-${scr}">${LS[scr]()}</div>${S.toast&&S.role!=='member'?`<div class="toast" role="status" style="position:absolute">${esc(S.toast)}</div>`:''}</div>`}
+ <div class="lb" data-scroll="l-${r}-${scr}">${LS[scr]()}</div>${S.toast&&S.toastIn!=='phone'?`<div class="toast" role="status" style="position:absolute">${esc(S.toast)}</div>`:''}</div>`}
 
 /* ---------- DEMO BAR ---------- */
 function demoBar(){const roles=[['member','Member'],['director','Director'],['big3','Big three'],['jboard','J-Board'],['finance','Finance Chair']];
@@ -565,6 +570,7 @@ function demoBar(){const roles=[['member','Member'],['director','Director'],['bi
  return `<span class="tag">DEMO</span><b>Demo controls</b><span style="color:#9AA2B4">not part of the app</span><button class="dbtn mtoggle" data-a="demoOpen" aria-expanded="${S.demoOpen}">${S.demoOpen?'Hide':'Show'} controls</button>
  <div class="grp"><span>View as</span><div class="seg">${roles.map(([k,l])=>`<button aria-pressed="${S.role===k}" data-a="role|${k}">${l}</button>`).join('')}</div></div>
  <div class="grp"><span>Michael's situation</span><div class="seg">${sits.map(([k,l])=>`<button aria-pressed="${S.sit===k}" data-a="sit|${k}">${l}</button>`).join('')}</div></div>
+ ${S.role==='director'&&mob()?`<div class="grp"><button class="dbtn${S.lapMob?' on':''}" data-a="lapMob" aria-pressed="${S.lapMob}">${S.lapMob?'Back to your phone':'Switch to laptop tools'}</button></div>`:''}
  ${S.role==='member'?`<div class="grp"><button class="dbtn${(mob()?S.hostMob:S.host)?' on':''}" data-a="host" aria-pressed="${mob()?S.hostMob:S.host}">${mob()?(S.hostMob?'Back to Michael\'s phone':'Switch to door host phone'):(S.host?'Hide':'Show')+' door host phone'}</button></div>`:''}
  <span class="sp"></span><div class="grp"><button class="dbtn" data-a="notes">Demo notes</button><button class="dbtn" data-a="reset">Reset demo</button></div>`}
 function notesHTML(){return S.notesOpen?`<div class="notes" data-a="notes"><div data-stop="1" role="dialog" aria-modal="true"><h3>Demo notes</h3>
@@ -592,6 +598,9 @@ function render(){
  if(S.role==='member'){
   if(mob()) h=S.hostMob?`<div class="dev">${hostPhone()}</div>`:`<div class="dev">${memberPhone()}</div>`;
   else h=`<div class="dev"><div class="cap">Michael Hong's phone</div>${memberPhone()}</div>${S.host?`<div class="dev"><div class="cap">Door host's phone</div>${hostPhone()}</div>`:''}`;
+ } else if(S.role==='director'){
+  if(mob()) h=S.lapMob?`<div class="dev" style="position:relative">${laptop()}</div>`:`<div class="dev">${memberPhone()}</div>`;
+  else h=`<div class="dev"><div class="cap">Your phone · Michael Hong, ${esc(dirName())}</div>${memberPhone()}</div><div class="dev" style="position:relative"><div class="cap">Your laptop · director tools</div>${laptop()}</div>`;
  } else h=`<div class="dev" style="position:relative">${laptop()}</div>`;
  $('#fit').innerHTML=h;$('#notes').innerHTML=notesHTML();
  document.querySelectorAll('[data-scroll]').forEach(el=>{if(sc[el.dataset.scroll])el.scrollTop=sc[el.dataset.scroll]});
@@ -600,8 +609,8 @@ function render(){
 }
 function fit(){const st=$('#stage'),box=$('#fitbox'),f=$('#fit');const dh=$('#demo').offsetHeight;st.style.height=(innerHeight-dh)+'px';
  f.style.transform='none';
- if(mob()&&S.role==='member'){const ph=f.querySelector('.phone');if(ph){ph.style.height=(innerHeight-dh)+'px'}box.style.width=innerWidth+'px';box.style.height=(innerHeight-dh)+'px';return}
- const w=f.scrollWidth,hh=f.scrollHeight+(S.role==='member'?28:0);const k=Math.min(1,(st.clientWidth-40)/w,(innerHeight-dh-40)/hh);
+ if(mob()&&(S.role==='member'||(S.role==='director'&&!S.lapMob))){const ph=f.querySelector('.phone');if(ph){ph.style.height=(innerHeight-dh)+'px'}box.style.width=innerWidth+'px';box.style.height=(innerHeight-dh)+'px';return}
+ const w=f.scrollWidth,hh=f.scrollHeight+(S.role==='member'||S.role==='director'?28:0);const k=Math.min(1,(st.clientWidth-40)/w,(innerHeight-dh-40)/hh);
  f.style.transform=`scale(${k})`;box.style.width=w*k+'px';box.style.height=hh*k+'px'}
 addEventListener('resize',render);
 
@@ -615,6 +624,7 @@ const A={
  sheet(t,id){S.sheet={t,id}},closeSheet(){S.sheet=null},
  role(r){if(S.l.director==='saved')S.l.director='dhome';S.role=r;S.errs={};S.toast=null;S.demoOpen=false},
  sit(s){S.sit=s;applySit();S.sheet=null;S.errs={};S.stack=[{s:'home'}];S.tab='home';S.demoOpen=false;toast(s==='paid'?'Michael has paid dues and the Mixer fee.':s==='fee'?'Michael RSVP\'d to the Mixer but still owes the $15 fee.':'Billhighway now shows $270 dues owed.')},
+ dgo(x){if(x==='create')A.newEvent();else A.lgo(x);if(mob())S.lapMob=true},lapMob(){S.lapMob=!S.lapMob;S.demoOpen=false},
  host(){if(mob())S.hostMob=!S.hostMob;else S.host=!S.host;S.demoOpen=false},notes(){S.notesOpen=!S.notesOpen},demoOpen(){S.demoOpen=!S.demoOpen},
  reset(){clearTimeout(scanT);S=seed();applySit();toast('Demo reset')},
  setPay(v){S.ui.pay=v;delete S.errs.pay},
@@ -685,7 +695,7 @@ function doCheckin(wrong){const r=S.rsvp.mixer||{};
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-stop]');if(!b)return;if(b.dataset.stop&&!e.target.closest('[data-a]'))return;
  const t=e.target.closest('[data-a]');if(t.disabled)return;if(t.classList.contains('sheet')||t.classList.contains('notes')){if(e.target!==t)return}
- const[a,...args]=t.dataset.a.split('|');if(A[a]){A[a](...args);render()}});
+ const[a,...args]=t.dataset.a.split('|');if(A[a]){S.toastIn=e.target.closest('.phone')?'phone':'lap';A[a](...args);render()}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-a]')){e.preventDefault();e.target.click()}if(e.key==='Escape'&&(S.sheet||S.notesOpen)){S.sheet=null;S.notesOpen=false;render()}});
 document.addEventListener('input',e=>{const k=e.target.dataset.k;if(k&&!e.target.dataset.r&&e.target.type!=='date'){setP(k,e.target.value)}});
 document.addEventListener('change',e=>{const t=e.target;
