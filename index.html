@@ -625,7 +625,8 @@ function render(){
  }
  $('#fit').innerHTML=h;$('#notes').innerHTML=notesHTML();
  document.querySelectorAll('[data-scroll]').forEach(el=>{if(sc[el.dataset.scroll])el.scrollTop=sc[el.dataset.scroll]});
- if(fid){const el=document.getElementById(fid);if(el&&el.focus)el.focus({preventScroll:true})}
+ if(fid){const el=document.getElementById(fid);const touch=matchMedia('(pointer:coarse)').matches;
+  if(el&&el.focus&&!(touch&&(el.tagName==='SELECT'||['date','file','time'].includes(el.type))))el.focus({preventScroll:true})}
  fit();
 }
 function fit(){const st=$('#stage'),box=$('#fitbox'),f=$('#fit');const dh=$('#demo').offsetHeight;st.style.height=(innerHeight-dh)+'px';
