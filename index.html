@@ -38,7 +38,7 @@ h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:500;margin:0;line-heig
 .dev>.cap{font:13px system-ui,sans-serif;color:#AEB5C4}
 /* phone */
 .phone{width:390px;height:844px;background:var(--paper);border-radius:44px;box-shadow:0 0 0 10px #0B0D12,0 0 0 11px #3A4152,0 30px 70px rgba(0,0,0,.45);position:relative;overflow:hidden;display:flex;flex-direction:column}
-.pb{flex:1;overflow-y:auto;padding:26px 22px 22px;display:flex;flex-direction:column;gap:14px}
+.pb{flex:1;overflow-y:auto;padding:38px 22px 22px;display:flex;flex-direction:column;gap:14px}
 .nav{display:flex;background:#fff;border-top:1px solid var(--line);height:78px;flex:none;padding-bottom:10px}
 .nav button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:var(--ink3);position:relative}
 .nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6}
@@ -338,7 +338,7 @@ const sel=(k,opts,ph)=>{const v=getP(k)??'';return `<select id="i-${k}" data-k="
 const filebox=(k,lab)=>{const v=getP(k);return `<div class="filebox"><span class="grow">${v?'<span class="dot"></span>'+esc(v):'<span class="muted">No photo added</span>'}</span><label class="btn ghost sm" style="position:relative">${v?'Change':lab}<input type="file" accept="image/*,.pdf" data-file="${k}"></label></div>`};
 const canBack=()=>S.stack.length>1||S.thist.length>0;
 const avBtn='<button class="av" data-a="sheet|me" aria-label="Your profile">MH</button>';
-const rootTop=(sub,title)=>`<div class="mt"><div class="grow"><div class="muted">${sub}</div><h1 style="font-size:34px">${title}</h1></div>${bell()}${avBtn}</div>`;
+const rootTop=(sub,title)=>`<div class="mt"><div class="grow"><div class="muted">${sub}</div><h1 style="font-size:31px;white-space:nowrap">${title}</h1></div>${bell()}${avBtn}</div>`;
 const mtop=(sub,back=true)=>`<div class="mt">${back?'<button class="btn ghost sm" data-a="back">Back</button>':''}<span class="mts">${sub||''}</span>${bell()}${avBtn}</div>`;
 const stChip=s=>`<span class="chip ${s==='Published'||s==='Approved'?'ok':s==='Sent back'||s==='Denied'||s==='Rejected'?'r':'g'}">${s}</span>`;
 
@@ -362,7 +362,7 @@ MS.home=()=>{
  ${S.role!=='member'?roleCard():''}
  <div class="card row" style="gap:14px"><div class="grow"><div class="lbl">Standing</div><div class="big"><span class="dot${good?'':' r'}"></span>${good?'Good standing':'Not in good standing'}</div><div class="sub"><b style="color:var(--goldink)">${used}</b> of ${lim} absences used</div><button class="btn sm" style="margin-top:10px" data-a="go|standing">View standing</button></div>${ring(used,lim,good,84)}</div>
  <div class="card"><div class="lbl">Dues</div>${duesOwed()?'<div class="big" style="color:var(--goldink)">$270 owed by Dec 15</div>':'<div class="big"><span class="dot"></span>Paid for this semester</div>'}<div class="sub">Status from Billhighway${duesOwed()?'. Until it shows paid, you can\'t RSVP or check in.':''}</div><button class="btn sm" style="margin-top:10px" data-a="tab|dues">View dues status</button></div>
- ${fees.map(e=>`<div class="card" style="border-color:#E3D3AC;background:#FFFCF5"><div class="lbl">Event fee</div><div class="big" style="font-size:22px;color:var(--goldink)">$${e.fee} owed · ${esc(e.name)}</div><div class="sub">${S.rsvp[e.id].requested?'Your host admitted you without payment, so the fee was requested.':'You chose pay later.'}</div><button class="btn gold sm" style="margin-top:10px" data-a="go|pay|${e.id}|home">Pay $${e.fee} now</button></div>`).join('')}
+ ${fees.map(e=>`<div class="card" style="border-color:#E3D3AC;background:#FFFCF5"><div class="lbl">Event fee</div><div class="big" style="color:var(--goldink)">$${e.fee} owed</div><div class="sub" style="color:var(--ink);margin-bottom:2px">For ${esc(e.name)}</div><div class="sub">${S.rsvp[e.id].requested?'Your host admitted you without payment, so the fee was requested.':'You chose pay later.'}</div><button class="btn gold sm" style="margin-top:10px" data-a="go|pay|${e.id}|home">Pay $${e.fee} now</button></div>`).join('')}
  <div class="card"><div class="lbl"><span class="dot pulse"></span>Happening now · ${cd(evMs(mx,mx.end),'ends in ','ended')}</div><div class="big">${mx.name}</div><div class="sub">${fd(mx.date)} · ${ft(mx.start)} · ${mx.attire}</div><div class="muted"><b data-live="count" style="color:var(--ink)">${S.count}</b> of ${S.cap} checked in so far</div><div class="row" style="margin-top:10px;justify-content:flex-start;gap:10px"><button class="btn sm" data-a="go|event|mixer">View event</button>${S.checkin?'<span class="chip ok">Checked in</span>':r&&r.going?'<span class="chip ok">You\'re going</span>':'<span class="chip">No RSVP yet</span>'}</div></div>
  <div class="row" style="margin-top:auto;padding-top:6px"><button class="btn" style="color:#fff" data-a="sheet|ci">Check in</button><button class="btn ghost" data-a="go|submit">Submit hours</button></div>`};
 
