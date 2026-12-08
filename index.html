@@ -338,7 +338,7 @@ const sel=(k,opts,ph)=>{const v=getP(k)??'';return `<select id="i-${k}" data-k="
 const filebox=(k,lab)=>{const v=getP(k);return `<div class="filebox"><span class="grow">${v?'<span class="dot"></span>'+esc(v):'<span class="muted">No photo added</span>'}</span><label class="btn ghost sm" style="position:relative">${v?'Change':lab}<input type="file" accept="image/*,.pdf" data-file="${k}"></label></div>`};
 const canBack=()=>S.stack.length>1||S.thist.length>0;
 const avBtn='<button class="av" data-a="sheet|me" aria-label="Your profile">MH</button>';
-const rootTop=(sub,title)=>canBack()?`<div class="mt"><button class="btn ghost sm" data-a="back">Back</button><span class="mts"></span>${bell()}${avBtn}</div><div><div class="muted">${sub}</div><h1 style="font-size:34px">${title}</h1></div>`:`<div class="mt"><div class="grow"><div class="muted">${sub}</div><h1 style="font-size:34px">${title}</h1></div>${bell()}${avBtn}</div>`;
+const rootTop=(sub,title)=>`<div class="mt"><div class="grow"><div class="muted">${sub}</div><h1 style="font-size:34px">${title}</h1></div>${bell()}${avBtn}</div>`;
 const mtop=(sub,back=true)=>`<div class="mt">${back?'<button class="btn ghost sm" data-a="back">Back</button>':''}<span class="mts">${sub||''}</span>${bell()}${avBtn}</div>`;
 const stChip=s=>`<span class="chip ${s==='Published'||s==='Approved'?'ok':s==='Sent back'||s==='Denied'||s==='Rejected'?'r':'g'}">${s}</span>`;
 
