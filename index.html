@@ -370,8 +370,7 @@ MS.events=()=>{
  const list=S.events.filter(e=>e.status==='Published').sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
  return `${rootTop('Upcoming','Events')}
  ${list.map(e=>{const r=S.rsvp[e.id],d=pd(e.date);const tag=e.id==='mixer'&&S.checkin?'<span class="chip ok">Checked in</span>':r?(r.going?'<span class="chip ok">Going</span>':'<span class="chip">Not going</span>'):'<span class="chip g">RSVP</span>';
- return `<button class="evrow" data-a="go|event|${e.id}"><div class="dbox"><span>${MON[d.getMonth()]}</span><b>${d.getDate()}</b></div><div class="grow"><div style="font-family:Newsreader,serif;font-size:19px">${esc(e.name)}</div><div class="muted">${DOW[d.getDay()]} · ${ft(e.start)} · ${e.fee?'$'+e.fee:'Free'}${e.cat==='Brotherhood'?' · No hours':''}</div><div style="font-size:13.5px;color:${e.id==='mixer'?'var(--ok)':'var(--goldink)'}">${e.id==='mixer'?`<b>Happening now</b> · ${cd(evMs(e,e.end),'ends in ','ended')}`:cd(evMs(e,e.start),'Starts in ','Started')}</div></div>${tag}</button>`}).join('')}
- <p class="muted center">Events show here after the big three publish them.</p>`};
+ return `<button class="evrow" data-a="go|event|${e.id}"><div class="dbox"><span>${MON[d.getMonth()]}</span><b>${d.getDate()}</b></div><div class="grow"><div style="font-family:Newsreader,serif;font-size:19px">${esc(e.name)}</div><div class="muted">${DOW[d.getDay()]} · ${ft(e.start)} · ${e.fee?'$'+e.fee:'Free'}${e.cat==='Brotherhood'?' · No hours':''}</div><div style="font-size:13.5px;color:${e.id==='mixer'?'var(--ok)':'var(--goldink)'}">${e.id==='mixer'?`<b>Happening now</b> · ${cd(evMs(e,e.end),'ends in ','ended')}`:cd(evMs(e,e.start),'Starts in ','Started')}</div></div>${tag}</button>`}).join('')}`};
 
 MS.event=p=>{
  const e=E(p.id),r=S.rsvp[e.id],going=r&&r.going,isNow=e.id==='mixer';
@@ -442,7 +441,6 @@ MS.hours=()=>{const mine=S.hours.filter(h=>h.m===ME).slice().reverse();const q=C
  return `${rootTop('This semester','Hours')}
  <div class="card">${CATS.map((c,i)=>{const h=hrsOf(ME,c);return `<div style="margin:6px 0 12px"><div class="row" style="justify-content:space-between"><span>${c}</span><span class="${h>=3?'':'muted'}">${h>=3?`<span class="dot"></span>${h} hrs, earned`:`${h} of 3 hrs`}</span></div><div class="meter${h>=3?'':' g'}"><i style="width:${Math.min(100,h/3*100)}%;animation-delay:${i*90}ms"></i></div></div>`}).join('')}
  <div class="kv" style="border-top:1px solid var(--line)"><span>Discount so far</span><span><b>$${discOf(ME)}</b> (${q} of 4 categories)</span></div>${noDisc?`<div class="muted">${noDisc}</div>`:''}</div>
- <p class="muted" style="margin:0">$15 off for each category with 3 or more hours, up to $60, paid by the Finance Chair at semester end. Hours never affect your standing.</p>
  <button class="btn gold full" data-a="go|submit">Submit hours</button>
  <h3 style="font-size:20px;margin-top:4px">Your hours</h3>
  ${mine.map(h=>`<div class="card" style="padding:12px 16px"><div class="row" style="justify-content:space-between"><b style="font-weight:400;font-family:Newsreader,serif;font-size:18px">${esc(h.ev)}</b>${stChip(h.st)}</div><div class="muted">${h.cat} · ${h.d} · ${h.h} hrs · ${h.src==='Check-in'?'Credited at check-in':'Submitted, approved by '+approverName(h.cat)}</div>${h.st==='Rejected'&&h.why?`<div class="err">${esc(h.why)}</div>`:''}</div>`).join('')}`};
@@ -495,7 +493,7 @@ MS.tenure=()=>{const a=S.apps.find(a=>a.m===ME&&a.type==='Tenure'&&!a.old);
  ${fld('Why are you applying?',ta('ui.ten.why','Minimum [X] words',4),'why')}
  <div class="row" style="margin-top:auto"><button class="btn ghost" data-a="back">Cancel</button><button class="btn gold" data-a="applyTenure">Submit to J-Board</button></div>`};
 
-MS.dues=()=>{const o=duesOwed(),fees=owedFees();return `${rootTop('Read only','Dues status')}
+MS.dues=()=>{const o=duesOwed(),fees=owedFees();return `${rootTop('','Dues status')}
  <div class="card" style="padding:4px 18px">${kv('Status',o?'<span class="dot r"></span>Not paid yet':'<span class="dot"></span>Paid')}${kv('Semester dues','$270')}${kv('Balance',o?'<b style="color:var(--goldink)">$270 by Dec 15</b>':'$0')}${kv('Source','Billhighway')}${kv('Last checked','Today, 6:00 PM')}</div>
  <div class="note g">Dues are paid in Billhighway, outside Yellow Rose. This screen only shows your status, and it updates after Billhighway records your payment.</div>
  <a class="btn ${o?'gold':'ghost'} full" href="https://www.billhighway.com" target="_blank" rel="noopener">${o?'Pay dues in Billhighway':'Open Billhighway'}</a>
