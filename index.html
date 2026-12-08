@@ -77,6 +77,7 @@ h1,h2,h3{font-family:Newsreader,Georgia,serif;font-weight:500;margin:0;line-heig
 .link{background:none;border:0;color:var(--ink);text-decoration:underline;padding:8px;min-height:40px}
 .row{display:flex;gap:10px;align-items:center}
 .row>.btn{flex:1}
+a.btn{text-decoration:none}
 .dc .btn{flex:1 1 auto;font-size:14px;padding:6px 8px;white-space:nowrap}
 .kv{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}
@@ -194,7 +195,7 @@ const NOW='6:41 PM';
 
 function seed(){return{
  role:'member',sit:'paid',host:true,hostMob:false,lapMob:false,toastIn:'',notesOpen:false,demoOpen:false,
- stack:[{s:'home'}],tab:'home',sheet:null,
+ stack:[{s:'home'}],tab:'home',sheet:null,thist:[],lhist:{},seen:{h1:true},
  l:{director:'dhome',big3:'review',jboard:'apps',finance:'disc'},lp:null,
  committee:'Brotherhood',
  events:[
@@ -275,6 +276,8 @@ const inp=(k,ph='',type='text')=>`<input id="i-${k}" type="${type}" data-k="${k}
 const ta=(k,ph='',rows=3)=>`<textarea id="i-${k}" data-k="${k}" rows="${rows}" placeholder="${esc(ph)}">${esc(getP(k)??'')}</textarea>`;
 const sel=(k,opts,ph)=>{const v=getP(k)??'';return `<select id="i-${k}" data-k="${k}" data-r="1">${ph?`<option value="">${ph}</option>`:''}${opts.map(o=>{const[val,lab]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}"${String(val)===String(v)?' selected':''}>${esc(lab)}</option>`}).join('')}</select>`};
 const filebox=(k,lab)=>{const v=getP(k);return `<div class="filebox"><span class="grow">${v?'<span class="dot"></span>'+esc(v):'<span class="muted">No photo added</span>'}</span><label class="btn ghost sm" style="position:relative">${v?'Change':lab}<input type="file" accept="image/*,.pdf" data-file="${k}"></label></div>`};
+const canBack=()=>S.stack.length>1||S.thist.length>0;
+const rootTop=(sub,title)=>canBack()?`<div class="mt"><button class="btn ghost sm" data-a="back">Back</button><span class="mts"></span><button class="av" data-a="sheet|me" aria-label="Your profile">MH</button></div><div><div class="muted">${sub}</div><h1 style="font-size:34px">${title}</h1></div>`:`<div class="mt"><div class="grow"><div class="muted">${sub}</div><h1 style="font-size:34px">${title}</h1></div><button class="av" data-a="sheet|me" aria-label="Your profile">MH</button></div>`;
 const mtop=(sub,back=true)=>`<div class="mt">${back?'<button class="btn ghost sm" data-a="back">Back</button>':''}<span class="mts">${sub||''}</span><button class="av" data-a="sheet|me" aria-label="Your profile">MH</button></div>`;
 const stChip=s=>`<span class="chip ${s==='Published'||s==='Approved'?'ok':s==='Sent back'||s==='Denied'||s==='Rejected'?'r':'g'}">${s}</span>`;
 
@@ -290,23 +293,28 @@ function roleCard(){if(S.role==='director')return dirCard();
  const due=ms.filter(m=>discOf(m)&&!S.paidOut[m]);return box(`$${due.reduce((t,m)=>t+discOf(m),0)} in discounts to pay out`,`${due.length} member${due.length===1?'':'s'} not paid out yet`,[['disc','Discount list']])}
 function dirCard(){const q=S.hours.filter(h=>h.st==='Pending'&&APPROVER[h.cat]===S.committee).length;const mine=S.events.filter(e=>e.by===S.committee);const pend=mine.filter(e=>e.status==='Pending review').length,back=mine.filter(e=>e.status==='Sent back').length;
  return `<div class="card" style="border-color:#D9C79A;background:#FFFCF5"><div class="lbl">Director tools · ${dirName()}</div><div class="big" style="font-size:23px">${q} hour submission${q===1?'':'s'} to approve</div><div class="sub">Your events: ${pend} pending review · ${back} sent back</div><div class="row dc" style="margin-top:10px;gap:8px"><button class="btn sm" data-a="dgo|dhome">My events</button><button class="btn sm" data-a="dgo|create">New event</button><button class="btn sm" data-a="dgo|hours">Approve hours</button></div>${mob()?'':'<div class="muted" style="margin-top:8px">Opens on your laptop, on the right.</div>'}</div>`}
+function myUpdates(){const u=[];
+ S.apps.filter(a=>a.m===ME&&a.st!=='Pending review').forEach(a=>u.push({k:a.id,t:a.type==='LMS'?(a.st==='Approved'?`J-Board approved your LMS: +${a.granted} absences. Your limit is now ${limitOf(ME)}.`:'J-Board denied your LMS request. Your limit stays at 5.'):`J-Board ${a.st.toLowerCase()} your ${a.type.toLowerCase()} application.`,ok:a.st==='Approved'}));
+ S.hours.filter(h=>h.m===ME&&h.src==='Submitted'&&h.st!=='Pending').forEach(h=>u.push({k:'h'+h.id,t:h.st==='Approved'?`Your ${h.h} ${h.cat} hours for ${h.ev} were approved.`:`Your hours for ${h.ev} were rejected. ${h.why||''}`,ok:h.st==='Approved'}));
+ return u.filter(x=>!S.seen[x.k])}
+function updatesCard(){const u=myUpdates();if(!u.length)return '';return `<div class="card" style="padding:10px 18px"><div class="lbl">Updates</div>${u.map(x=>`<div class="kv"><span style="color:var(--ink)"><span class="dot${x.ok?'':' r'}"></span>${esc(x.t)}</span></div>`).join('')}<button class="btn ghost sm" style="margin-top:6px" data-a="seenAll">Got it</button></div>`}
 const MS={};
 MS.home=()=>{
  const used=myAbs(),lim=limitOf(ME),good=used<=lim,mx=E('mixer'),r=S.rsvp.mixer;
  const fees=owedFees();
- return `<div class="mt"><div class="grow"><div class="muted">Alpha Kappa Psi · Pi Rho</div><h1 style="font-size:34px">December 2026</h1></div><button class="av" data-a="sheet|me" aria-label="Your profile">MH</button></div>
+ return `${rootTop('Alpha Kappa Psi · Pi Rho','December 2026')}${updatesCard()}
  ${S.role!=='member'?roleCard():''}
  <div class="card"><div class="lbl">Standing</div><div class="big"><span class="dot${good?'':' r'}"></span>${good?'Good standing':'Not in good standing'}</div><div class="sub"><b style="color:var(--goldink)">${used}</b> of ${lim} absences used</div><button class="btn sm" style="margin-top:10px" data-a="go|standing">View standing</button></div>
- <div class="card"><div class="lbl">Dues</div>${duesOwed()?'<div class="big" style="color:var(--goldink)">$270 owed by Dec 15</div>':'<div class="big"><span class="dot"></span>Paid for this semester</div>'}<div class="sub">Status from Billhighway</div><button class="btn sm" style="margin-top:10px" data-a="tab|dues">View dues status</button></div>
+ <div class="card"><div class="lbl">Dues</div>${duesOwed()?'<div class="big" style="color:var(--goldink)">$270 owed by Dec 15</div>':'<div class="big"><span class="dot"></span>Paid for this semester</div>'}<div class="sub">Status from Billhighway${duesOwed()?'. Until it shows paid, you can\'t RSVP or check in.':''}</div><button class="btn sm" style="margin-top:10px" data-a="tab|dues">View dues status</button></div>
  ${fees.map(e=>`<div class="card" style="border-color:#E3D3AC;background:#FFFCF5"><div class="lbl">Event fee</div><div class="big" style="font-size:22px;color:var(--goldink)">$${e.fee} owed · ${esc(e.name)}</div><div class="sub">${S.rsvp[e.id].requested?'Your host admitted you without payment, so the fee was requested.':'You chose pay later.'}</div><button class="btn gold sm" style="margin-top:10px" data-a="go|pay|${e.id}|home">Pay $${e.fee} now</button></div>`).join('')}
  <div class="card"><div class="lbl">Next event · happening now</div><div class="big">${mx.name}</div><div class="sub">${fd(mx.date)} · ${ft(mx.start)} · ${mx.attire}</div><div class="row" style="margin-top:10px;justify-content:flex-start;gap:10px"><button class="btn sm" data-a="go|event|mixer">View event</button>${S.checkin?'<span class="chip ok">Checked in</span>':r&&r.going?'<span class="chip ok">You\'re going</span>':'<span class="chip">No RSVP yet</span>'}</div></div>
  <div class="row" style="margin-top:auto;padding-top:6px"><button class="btn" style="color:#fff" data-a="sheet|ci">Check in</button><button class="btn ghost" data-a="go|submit">Submit hours</button></div>`};
 
 MS.events=()=>{
  const list=S.events.filter(e=>e.status==='Published').sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
- return `<div class="mt"><div class="grow"><div class="muted">Upcoming</div><h1 style="font-size:34px">Events</h1></div><button class="av" data-a="sheet|me" aria-label="Your profile">MH</button></div>
+ return `${rootTop('Upcoming','Events')}
  ${list.map(e=>{const r=S.rsvp[e.id],d=pd(e.date);const tag=e.id==='mixer'&&S.checkin?'<span class="chip ok">Checked in</span>':r?(r.going?'<span class="chip ok">Going</span>':'<span class="chip">Not going</span>'):'<span class="chip g">RSVP</span>';
- return `<button class="evrow" data-a="go|event|${e.id}"><div class="dbox"><span>${MON[d.getMonth()]}</span><b>${d.getDate()}</b></div><div class="grow"><div style="font-family:Newsreader,serif;font-size:19px">${esc(e.name)}</div><div class="muted">${DOW[d.getDay()]} · ${ft(e.start)} · ${e.fee?'$'+e.fee:'Free'}${e.cat==='Brotherhood'?' · No hours':''}</div></div>${tag}</button>`}).join('')}
+ return `<button class="evrow" data-a="go|event|${e.id}"><div class="dbox"><span>${MON[d.getMonth()]}</span><b>${d.getDate()}</b></div><div class="grow"><div style="font-family:Newsreader,serif;font-size:19px">${esc(e.name)}</div><div class="muted">${e.id==='mixer'&&!S.checkin?'<b style="color:var(--ok)">Happening now</b> · ':''}${DOW[d.getDay()]} · ${ft(e.start)} · ${e.fee?'$'+e.fee:'Free'}${e.cat==='Brotherhood'?' · No hours':''}</div></div>${tag}</button>`}).join('')}
  <p class="muted center">Events show here after the big three publish them.</p>`};
 
 MS.event=p=>{
@@ -326,6 +334,7 @@ MS.event=p=>{
   act=`${e.fee?`<div class="lbl">Pay the $${e.fee} fee now, or later</div><div class="row"><button class="btn ghost${S.ui.pay==='now'?' sel':''}" aria-pressed="${S.ui.pay==='now'}" data-a="setPay|now">Pay $${e.fee} now</button><button class="btn ghost${S.ui.pay==='later'?' sel':''}" aria-pressed="${S.ui.pay==='later'}" data-a="setPay|later">Pay later</button></div>${S.errs.pay?`<em class="err">${S.errs.pay}</em>`:''}`:''}
   <button class="btn gold full" data-a="rsvp|${e.id}">RSVP going</button><button class="link" data-a="notGoing|${e.id}">Not going</button>`;
  }
+ if(isNow&&!S.checkin&&!going) act+='<button class="btn full" style="color:#fff" data-a="scan">Check in now</button><p class="muted center" style="margin:0">This event is happening now and check-in is open.</p>';
  const show=going||(isNow&&S.checkin);
  return `${mtop()}<div><h1 style="font-size:32px">${esc(e.name)}</h1><div class="muted">${e.cat}${e.cat==='Brotherhood'?' · Earns no hours':''}</div></div>
  <div class="card" style="padding:4px 18px">${kv('When',`${fd(e.date)}, ${ft(e.start)} to ${ft(e.end)}`)}${kv('Attire',e.attire)}${kv('Access',e.access)}${kv('Entry fee',e.fee?`<b style="color:var(--goldink)">$${e.fee}</b>`:'Free')}</div>
@@ -338,7 +347,7 @@ MS.pay=p=>{const e=E(p.id);return `${mtop('Event fee')}<h1 style="font-size:30px
  <div class="note g">Demo only. No real payment is made. Dues are never paid here, only event fees.</div>
  <div style="margin-top:auto" class="row"><button class="btn ghost" data-a="back">Cancel</button><button class="btn gold" data-a="payConfirm|${e.id}|${p.then}">Pay $${e.fee}</button></div>`};
 
-MS.rsvpDone=p=>{const e=E(p.id),r=S.rsvp[e.id];return `${mtop(esc(e.name),false)}
+MS.rsvpDone=p=>{const e=E(p.id),r=S.rsvp[e.id];return `${mtop(esc(e.name))}
  <div class="big-ic" style="width:104px;height:104px"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#3F6B4F" stroke-width="2.2"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
  <h1 class="center" style="font-size:30px">You're going</h1><p class="sub center" style="margin:0">You're on the Going list for ${esc(e.name)}.</p>
  <div class="card" style="padding:4px 18px">${kv('When',`${fd(e.date)}, ${ft(e.start)}`)}${kv('Location',esc(e.loc))}${kv('Zoom',e.zoom?esc(e.zoom):'Not a virtual event')}${kv('Attire',e.attire)}${kv('Fee',e.fee?(r.paid?`<span class="dot"></span>$${e.fee} paid`:`<span class="dot g"></span>$${e.fee} owed, pay later`):'Free')}</div>
@@ -354,7 +363,7 @@ MS.result=()=>{
  const r=S.res,e=E('mixer'),hrs=`${kv('<span class="dot"></span>Hours','1.5 Professionalism, credited')}`;
  const check='<svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#3F6B4F" stroke-width="2"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
  const bang='<span style="font:700 62px Newsreader,serif;color:var(--stop);line-height:1">!</span>';
- const hd=(ok,t,s,bk)=>`${mtop('Professionalism Mixer · Dec 10',!!bk)}<div style="height:20px"></div><div class="big-ic${ok===true?'':ok===false?' r':' n'}">${ok===false?bang:ok===true?check:'<span style="font:600 40px Newsreader,serif;color:var(--ink3)">i</span>'}</div><h1 class="center" style="font-size:31px">${t}</h1><p class="sub center" style="margin:0">${s}</p>`;
+ const hd=(ok,t,s,bk)=>`${mtop('Professionalism Mixer · Dec 10',true)}<div style="height:20px"></div><div class="big-ic${ok===true?'':ok===false?' r':' n'}">${ok===false?bang:ok===true?check:'<span style="font:600 40px Newsreader,serif;color:var(--ink3)">i</span>'}</div><h1 class="center" style="font-size:31px">${t}</h1><p class="sub center" style="margin:0">${s}</p>`;
  if(r==='ok') return hd(true,"You're checked in",`Checked in at ${S.checkin.t}`)+`<div class="card" style="padding:4px 18px">${kv('<span class="dot"></span>Dues','Paid')}${kv('<span class="dot"></span>Event fee','Paid')}${kv('<span class="dot"></span>Attendance','Recorded')}${hrs}</div><button class="btn gold full" style="margin-top:auto" data-a="tab|home">Done</button>`;
  if(r==='admitted') return hd(true,"You're checked in",'Your host admitted you without payment.')+`<div class="card" style="padding:4px 18px">${kv('<span class="dot"></span>Dues','Paid')}${kv('<span class="dot g"></span>Event fee','<b style="color:var(--goldink)">$15 requested</b>')}${kv('<span class="dot"></span>Attendance','Recorded')}${hrs}</div><div class="note g">The $15 fee is now on your Home screen. Pay it any time.</div><div style="margin-top:auto" class="row"><button class="btn ghost" data-a="tab|home">Pay later</button><button class="btn gold" data-a="go|pay|mixer|home">Pay $15 now</button></div>`;
  if(r==='fee') return hd(false,'Check-in not complete','You owe the $15 event fee.',true)+`<div class="card" style="padding:4px 18px">${kv('<span class="dot r"></span>Event fee','$15 unpaid')}${kv('<span class="dot"></span>Dues','Paid')}</div><p class="sub" style="margin:0">Pay on your phone now, or show this screen to your host. Your host can admit you without payment.</p><button class="btn gold full" style="margin-top:auto" data-a="go|pay|mixer|checkin">Pay $15 now</button><p class="muted center" style="margin:0">Waiting for you or your host.</p>`;
@@ -373,7 +382,7 @@ MS.chapter=()=>{const c=S.chapter;
  <button class="btn gold full" style="margin-top:auto" data-a="chapterGo">Check in</button>`};
 
 MS.hours=()=>{const mine=S.hours.filter(h=>h.m===ME).slice().reverse();const q=CATS.filter(c=>hrsOf(ME,c)>=3).length;
- return `<div class="mt"><div class="grow"><div class="muted">This semester</div><h1 style="font-size:34px">Hours</h1></div><button class="av" data-a="sheet|me" aria-label="Your profile">MH</button></div>
+ return `${rootTop('This semester','Hours')}
  <div class="card">${CATS.map(c=>{const h=hrsOf(ME,c);return `<div style="margin:6px 0 12px"><div class="row" style="justify-content:space-between"><span>${c}</span><span class="${h>=3?'':'muted'}">${h>=3?'<span class="dot"></span>':''}${h} of 3 hrs</span></div><div class="meter${h>=3?'':' g'}"><i style="width:${Math.min(100,h/3*100)}%"></i></div></div>`}).join('')}
  <div class="kv" style="border-top:1px solid var(--line)"><span>Discount so far</span><span><b>$${Math.min(60,q*15)}</b> (${q} of 4 categories)</span></div></div>
  <p class="muted" style="margin:0">$15 off for each category with 3 or more hours, up to $60, paid by the Finance Chair at semester end. Hours never affect your standing.</p>
@@ -384,9 +393,9 @@ MS.hours=()=>{const mine=S.hours.filter(h=>h.m===ME).slice().reverse();const q=C
 MS.submit=()=>{const f=S.ui.hr||(S.ui.hr={cat:'',ev:'',other:'',date:'',h:'',what:'',photo:'',receipt:''});const errN=Object.keys(S.errs).length;
  return `${mtop('Submit hours')}<h1 style="font-size:30px">Submit hours</h1>
  ${errN?`<div class="note r">Fix ${errN===1?'1 thing':errN+' things'} below, then submit again.</div>`:''}
+ ${fld('Event',sel('ui.hr.ev',[...PAST.map(p=>[p.n,p.n+' · '+p.d+(S.hours.some(h=>h.m===ME&&h.ev===p.n&&h.st!=='Rejected')?' (already have hours)':'')]),['other','Other, not on the calendar']],'Choose an event'),'ev')}
  ${fld('Category',sel('ui.hr.cat',CATS,'Choose a category'),'cat')}
- <p class="muted" style="margin:-6px 0 0">Marketing hours count as Advancement. Brotherhood events earn no hours.</p>
- ${fld('Event',sel('ui.hr.ev',[...PAST.map(p=>[p.n,p.n+' · '+p.d]),['other','Other, not on the calendar']],'Choose an event'),'ev')}
+ <p class="muted" style="margin:-6px 0 0">Picking a chapter event fills this in. Marketing hours count as Advancement. Brotherhood events earn no hours.</p>
  ${f.ev==='other'?`<div class="grid2">${fld('What was it?',inp('ui.hr.other','Event name'),'other')}${fld('Date',inp('ui.hr.date','','date'),'date')}</div>`:''}
  ${fld('Hours',sel('ui.hr.h',['0.5','1','1.5','2','2.5','3','3.5','4','5','6','8'],'Choose hours'),'h')}
  ${fld('What did you do?',ta('ui.hr.what','One or two sentences',2),'what')}
@@ -395,7 +404,7 @@ MS.submit=()=>{const f=S.ui.hr||(S.ui.hr={cat:'',ev:'',other:'',date:'',h:'',wha
  ${f.cat?`<p class="muted" style="margin:0">Goes to ${approverName(f.cat)} for approval.</p>`:''}
  <div class="row"><button class="btn ghost" data-a="back">Cancel</button><button class="btn gold" data-a="submitHours">Submit hours</button></div>`};
 
-MS.hoursDone=p=>{const h=S.hours.find(x=>x.id===p.id);return `${mtop('Hours',false)}<div class="big-ic" style="width:104px;height:104px"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#3F6B4F" stroke-width="2.2"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+MS.hoursDone=p=>{const h=S.hours.find(x=>x.id===p.id);return `${mtop('Hours')}<div class="big-ic" style="width:104px;height:104px"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#3F6B4F" stroke-width="2.2"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
  <h1 class="center" style="font-size:30px">Hours submitted</h1><p class="sub center" style="margin:0">Waiting for ${approverName(h.cat)} to approve.</p>
  <div class="card" style="padding:4px 18px">${kv('Event',esc(h.ev))}${kv('Date',esc(h.d))}${kv('Category',h.cat)}${kv('Hours',h.h)}${kv('Photo proof','<span class="dot"></span>Attached')}${h.cat==='Fundraising'?kv('Receipt','<span class="dot"></span>Attached'):''}${kv('Status',stChip('Pending'))}</div>
  <div style="margin-top:auto" class="row"><button class="btn ghost" data-a="tab|hours">View my hours</button><button class="btn gold" data-a="tab|home">Done</button></div>`};
@@ -403,7 +412,9 @@ MS.hoursDone=p=>{const h=S.hours.find(x=>x.id===p.id);return `${mtop('Hours',fal
 MS.standing=()=>{const used=myAbs(),lim=limitOf(ME),good=used<=lim,lms=S.apps.find(a=>a.m===ME&&a.type==='LMS'),ten=S.apps.find(a=>a.m===ME&&a.type==='Tenure');
  return `${mtop('My standing')}<div class="card"><div class="lbl">Standing</div><div class="big"><span class="dot${good?'':' r'}"></span>${good?'Good standing':'Not in good standing'}</div><div class="sub" style="margin-bottom:8px">${used} of ${lim} absences used${lmsOf(ME)?` (5 + ${lmsOf(ME)} from LMS)`:''}</div><div class="meter${good?'':' r'}"><i style="width:${Math.min(100,used/lim*100)}%"></i></div><div class="muted" style="margin-top:8px">Updated weekly. Last update ${S.standRun}.</div></div>
  <div class="card" style="padding:4px 18px">${S.abs.map(a=>kv(`${a.d} · ${a.w}`,`<b style="color:${a.n<0?'var(--ok)':'var(--ink)'}">${a.n>0?'+':''}${a.n}</b>`)).join('')}</div>
- <p class="muted" style="margin:0">Only missed chapter meetings (1) and rituals (2) count. Excused or not doesn't matter. A makeup cancels 1 absence. Hours never affect standing.</p>
+ <p class="muted" style="margin:0">Only missed chapter meetings (1) and rituals (2) count. Excused or not doesn't matter. Hours never affect standing.</p>
+ ${good?'':`<div class="note r"><b>You're over your limit by ${used-lim}.</b> Each makeup cancels 1 absence, or you can apply for an LMS.</div>`}
+ <div class="note g"><b>Make up an absence:</b> attend an e-board or pledge meeting. VP Communications or the big three record it, and it cancels 1 absence.</div>
  <div class="card" style="padding:4px 18px">${kv('LMS',lms?stChip(lms.st)+(lms.st==='Approved'?` +${lms.granted}`:''):'None')}${kv('Tenure',ten?stChip(ten.st):'None')}</div>
  <div class="row"><button class="btn ghost" data-a="go|lms">Apply for LMS</button><button class="btn ghost" data-a="go|tenure">Apply for tenure</button></div>`};
 
@@ -427,9 +438,10 @@ MS.tenure=()=>{const a=S.apps.find(a=>a.m===ME&&a.type==='Tenure');
  ${fld('Why are you applying?',ta('ui.ten.why','Minimum [X] words',4),'why')}
  <div class="row" style="margin-top:auto"><button class="btn ghost" data-a="back">Cancel</button><button class="btn gold" data-a="applyTenure">Submit to J-Board</button></div>`};
 
-MS.dues=()=>{const o=duesOwed(),fees=owedFees();return `<div class="mt"><div class="grow"><div class="muted">Read only</div><h1 style="font-size:34px">Dues status</h1></div><button class="av" data-a="sheet|me" aria-label="Your profile">MH</button></div>
+MS.dues=()=>{const o=duesOwed(),fees=owedFees();return `${rootTop('Read only','Dues status')}
  <div class="card" style="padding:4px 18px">${kv('Status',o?'<span class="dot r"></span>Not paid yet':'<span class="dot"></span>Paid')}${kv('Semester dues','$270')}${kv('Balance',o?'<b style="color:var(--goldink)">$270 by Dec 15</b>':'$0')}${kv('Source','Billhighway')}${kv('Last checked','Today, 6:00 PM')}</div>
- <div class="note g">Dues are paid in Billhighway, outside Yellow Rose. This screen only shows your status.</div>
+ <div class="note g">Dues are paid in Billhighway, outside Yellow Rose. This screen only shows your status, and it updates after Billhighway records your payment.</div>
+ <a class="btn ${o?'gold':'ghost'} full" href="https://www.billhighway.com" target="_blank" rel="noopener">${o?'Pay dues in Billhighway':'Open Billhighway'}</a>
  ${o?'<p class="sub" style="margin:0">While dues show as unpaid, you can\'t RSVP to events or check in.</p>':''}
  <h3 style="font-size:20px">Event fees</h3>
  ${fees.length?fees.map(e=>`<div class="card row" style="justify-content:space-between"><span>${esc(e.name)} · <b style="color:var(--goldink)">$${e.fee}</b></span><button class="btn gold sm" data-a="go|pay|${e.id}|home">Pay</button></div>`).join(''):'<p class="muted" style="margin:0">No event fees owed.</p>'}`};
@@ -442,7 +454,7 @@ MS.login=()=>{S.ui.login=S.ui.login||{email:''};return `<div style="flex:1;displ
 /* sheets */
 function sheetHTML(){const s=S.sheet;if(!s)return '';let b='';
  if(s.t==='ci') b=`<h2 style="font-size:24px">Check in to...</h2>
-  <button class="opt" data-a="scan"><div class="grow"><b>Professionalism Mixer</b><span>Happening now · scan the QR on the host's phone</span></div>›</button>
+  <button class="opt" data-a="scan"><div class="grow"><b>Professionalism Mixer</b><span>${S.checkin?'You checked in at '+S.checkin.t:'Happening now · scan the QR on the host\'s phone'}</span></div>›</button>
   <button class="opt" data-a="go|chapter"><div class="grow"><b>Chapter meeting or ritual</b><span>Mon, Dec 14 · checks your location</span></div>›</button>
   <button class="btn ghost" data-a="closeSheet">Cancel</button>`;
  if(s.t==='going'){const e=E(s.id),r=S.rsvp[e.id];const g=[...(r&&r.going?['M. Hong (you)']:[]),...e.gn],n=[...(r&&!r.going?['M. Hong (you)']:[]),...e.nn];const gc=e.going+(r&&r.going?1:0),nc=e.not+(r&&!r.going?1:0);
@@ -466,7 +478,8 @@ function hostPhone(){const latest=S.scans.find(x=>x.st==='fee');
 
 /* ---------- LAPTOP ---------- */
 const LS={};
-const crumbs=(...c)=>`<div class="crumbs">${c.map((x,i)=>i===c.length-1?`<span class="cur">${x[0]}</span>`:`<button data-a="${x[1]}">${x[0]}</button><i>›</i>`).join('')}</div>`;
+const canLBack=()=>(S.lhist[S.role]||[]).some(x=>!(['create','edit'].includes(x.s)&&!S.draft));
+const crumbs=(...c)=>`<div class="crumbs">${canLBack()?'<button class="btn ghost sm" style="margin-right:8px;font-weight:700" data-a="lback">Back</button>':''}${c.map((x,i)=>i===c.length-1?`<span class="cur">${x[0]}</span>`:`<button data-a="${x[1]}">${x[0]}</button><i>›</i>`).join('')}</div>`;
 
 function eventForm(isEdit){const d=S.draft,ov=overlaps(d,isEdit?d.id:null);const errN=Object.keys(S.errs).filter(k=>k!=='ovl').length;
  const m=S.ui.calM||(d.date?d.date.slice(0,7):'2026-12');
@@ -627,11 +640,11 @@ let scanT=null;
 const A={
  go(s,id,then){S.sheet=null;S.errs={};S.stack.push({s,p:{id,then}});if(s==='event')S.ui.pay=null},
  replace(s,id){S.errs={};S.stack[S.stack.length-1]={s,p:{id}};if(s==='scan')A.scan()},
- back(){S.errs={};if(S.stack.length>1)S.stack.pop();else S.stack=[{s:S.tab}]},
- tab(t){S.sheet=null;S.errs={};S.tab=t;S.stack=[{s:t}]},
+ back(){S.errs={};S.sheet=null;clearTimeout(scanT);if(S.stack.length>1)S.stack.pop();else if(S.thist.length){const h=S.thist.pop();S.stack=h.stack;S.tab=h.tab}},
+ tab(t){S.sheet=null;S.errs={};const top=cur().s;if(!(S.stack.length===1&&top===t)&&!['scan','pay','login'].includes(top)){S.thist.push({stack:S.stack.map(x=>({...x})),tab:S.tab});if(S.thist.length>30)S.thist.shift()}S.tab=t;S.stack=[{s:t}]},
  sheet(t,id){S.sheet={t,id}},closeSheet(){S.sheet=null},
  role(r){if(S.l.director==='saved')S.l.director='dhome';S.role=r;S.errs={};S.toast=null;S.demoOpen=false},
- sit(s){S.sit=s;applySit();S.sheet=null;S.errs={};S.stack=[{s:'home'}];S.tab='home';S.demoOpen=false;toast(s==='paid'?'Michael has paid dues and the Mixer fee.':s==='fee'?'Michael RSVP\'d to the Mixer but still owes the $15 fee.':'Billhighway now shows $270 dues owed.')},
+ sit(s){S.sit=s;applySit();S.sheet=null;S.errs={};S.stack=[{s:'home'}];S.tab='home';S.thist=[];S.demoOpen=false;toast(s==='paid'?'Michael has paid dues and the Mixer fee.':s==='fee'?'Michael RSVP\'d to the Mixer but still owes the $15 fee.':'Billhighway now shows $270 dues owed.')},
  dgo(x){if(x==='create')A.newEvent();else A.lgo(x);if(mob())S.lapMob=true},lapMob(){S.lapMob=!S.lapMob;S.demoOpen=false},
  host(){if(mob())S.hostMob=!S.hostMob;else S.host=!S.host;S.demoOpen=false},notes(){S.notesOpen=!S.notesOpen},demoOpen(){S.demoOpen=!S.demoOpen},
  reset(){clearTimeout(scanT);S=seed();applySit();toast('Demo reset')},
@@ -653,7 +666,7 @@ const A={
   toast(`${n} admitted. The $15 fee was requested from them.`)},
  chapterAt(v){S.chapterAt=v},chapterGo(){S.chapter=S.chapterAt==='here'?'ok':'far'},chapterReset(){S.chapter=null},
  submitHours(){const f=S.ui.hr,e={};if(!f.cat)e.cat='Choose a category.';if(!f.ev)e.ev='Choose the event.';if(f.ev==='other'){if(!f.other.trim())e.other='Name the event.';if(!f.date)e.date='Pick the date.'}
-  if(!f.h)e.h='Choose how many hours.';if(!f.what.trim())e.what='Say what you did.';if(!f.photo)e.photo='Add a photo as proof.';if(f.cat==='Fundraising'&&!f.receipt)e.receipt='Fundraising hours need a receipt photo.';
+  if(!f.h)e.h='Choose how many hours.';if(!f.what.trim())e.what='Say what you did.';if(!f.photo)e.photo='Add a photo as proof.';if(f.cat==='Fundraising'&&!f.receipt)e.receipt='Fundraising hours need a receipt photo.';if(f.ev&&f.ev!=='other'&&S.hours.some(h=>h.m===ME&&h.ev===f.ev&&h.st!=='Rejected'))e.ev='You already have hours for this event (at check-in or an earlier submission).';
   S.errs=e;if(Object.keys(e).length)return;
   const p=PAST.find(p=>p.n===f.ev);const id=++S.hid;S.hours.push({id,m:ME,cat:f.cat,ev:p?p.n:f.other,d:p?p.d:sd(f.date),h:+f.h,what:f.what,st:'Pending',src:'Submitted',receipt:f.cat==='Fundraising'});
   S.ui.hr=null;S.stack[S.stack.length-1]={s:'hoursDone',p:{id}}},
@@ -662,9 +675,11 @@ const A={
  applyTenure(){const f=S.ui.ten;if(!f.why.trim()){S.errs={why:'Tell J-Board why you are applying.'};return}S.errs={};
   S.apps.unshift({id:'t'+Date.now(),m:ME,type:'Tenure',sub:'Dec 10',years:'2+ years (joined Fall 2024)',reason:f.why,dues:0,st:'Pending review'});S.ui.ten=null;toast('Tenure application sent to J-Board.')},
  login(){const v=(S.ui.login.email||'').trim();if(!/^\S+@\S+\.\S+$/.test(v)){S.errs={email:'Enter your chapter email, like name@calpoly.edu.'};return}S.errs={};S.ui.login=null;S.stack=[{s:'home'}];S.tab='home';toast('Signed in. This phone is linked to your account.')},
- logout(){S.sheet=null;S.stack=[{s:'login'}]},
+ logout(){S.sheet=null;S.thist=[];S.stack=[{s:'login'}]},
  /* laptop */
- lgo(s,p){S.l[S.role]=s;S.lp=p;S.errs={};S.ui.sb=false},
+ lgo(s,p){const h=S.lhist[S.role]||(S.lhist[S.role]=[]);if(S.l[S.role]!==s||S.lp!==p){h.push({s:S.l[S.role],p:S.lp});if(h.length>30)h.shift()}S.l[S.role]=s;S.lp=p;S.errs={};S.ui.sb=false},
+ lback(){const h=S.lhist[S.role]||[];let x=h.pop();while(x&&['create','edit'].includes(x.s)&&!S.draft)x=h.pop();if(x){S.l[S.role]=x.s;S.lp=x.p}S.errs={};S.ui.sb=false},
+ seenAll(){myUpdates().forEach(u=>S.seen[u.k]=true)},
  newEvent(){S.draft={id:null,name:'',cat:ECATS.includes(S.committee)?S.committee:'',date:'',start:'',end:'',loc:'',zoom:'',attire:'Casual',access:'Open',fee:'0',bigs:[]};S.ui.calM='2026-12';A.lgo('create')},
  editEvent(id){const e=E(id);S.draft={...e,fee:String(e.fee),bigs:[...(e.bigs||[])]};S.ui.calM=e.date.slice(0,7);A.lgo('edit')},
  pickDate(d){S.draft.date=d;delete S.errs.date},calM(m){S.ui.calM=m},
@@ -707,7 +722,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-s
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-a]')){e.preventDefault();e.target.click()}if(e.key==='Escape'&&(S.sheet||S.notesOpen)){S.sheet=null;S.notesOpen=false;render()}});
 document.addEventListener('input',e=>{const k=e.target.dataset.k;if(k&&!e.target.dataset.r&&e.target.type!=='date'){setP(k,e.target.value)}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.k){setP(t.dataset.k,t.value);const f=t.dataset.k.split('.').pop();delete S.errs[f];if(t.dataset.k==='committee'){S.ui.hsel=null;if(['create','edit','saved'].includes(S.l.director))S.l.director='dhome'}if(t.dataset.k==='draft.date'&&t.value)S.ui.calM=t.value.slice(0,7);if(t.dataset.r||t.type==='date')render()}
+ if(t.dataset.k){setP(t.dataset.k,t.value);if(t.dataset.k==='ui.hr.ev'){const pp=PAST.find(x=>x.n===t.value);if(pp){S.ui.hr.cat=pp.c;delete S.errs.cat}}const f=t.dataset.k.split('.').pop();delete S.errs[f];if(t.dataset.k==='committee'){S.ui.hsel=null;if(['create','edit','saved'].includes(S.l.director))S.l.director='dhome'}if(t.dataset.k==='draft.date'&&t.value)S.ui.calM=t.value.slice(0,7);if(t.dataset.r||t.type==='date')render()}
  if(t.dataset.file){setP(t.dataset.file,t.files[0]?t.files[0].name:'');delete S.errs[t.dataset.file.split('.').pop()];render()}
  if(t.dataset.big){const b=S.draft.bigs;const i=b.indexOf(t.dataset.big);if(t.checked&&i<0)b.push(t.dataset.big);if(!t.checked&&i>=0)b.splice(i,1);delete S.errs.bigs}});
 render();
