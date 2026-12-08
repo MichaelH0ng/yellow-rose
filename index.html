@@ -280,6 +280,14 @@ const stChip=s=>`<span class="chip ${s==='Published'||s==='Approved'?'ok':s==='S
 
 /* ---------- MEMBER SCREENS ---------- */
 const dirName=()=>S.committee==='Business Development Chair'?'Business Development Chair':S.committee+' director';
+const roleName=()=>S.role==='director'?dirName():{big3:'Big three',jboard:'J-Board',finance:'Finance Chair'}[S.role];
+const discOf=m=>(S.eboard.includes(m)||tenureOf(m))?0:Math.min(60,CATS.filter(c=>hrsOf(m,c)>=3).length*15);
+function roleCard(){if(S.role==='director')return dirCard();
+ const box=(t,sub,btns)=>`<div class="card" style="border-color:#D9C79A;background:#FFFCF5"><div class="lbl">${roleName()} tools</div><div class="big" style="font-size:23px">${t}</div><div class="sub">${sub}</div><div class="row dc" style="margin-top:10px;gap:8px">${btns.map(([a,l])=>`<button class="btn sm" data-a="dgo|${a}">${l}</button>`).join('')}</div>${mob()?'':'<div class="muted" style="margin-top:8px">Opens on your laptop, on the right.</div>'}</div>`;
+ const ms=['M. Hong','A. Souza','L. Ibarra-Lazaro','J. Ibarra','R. Castillo'];
+ if(S.role==='big3'){const q=S.events.filter(e=>e.status==='Pending review').length,bad=ms.filter(m=>absOf(m)>limitOf(m)).length;return box(`${q} event${q===1?'':'s'} waiting for review`,`${bad} member${bad===1?'':'s'} not in good standing`,[['review','Review events'],['standing','Standing report']])}
+ if(S.role==='jboard'){const q=S.apps.filter(a=>a.st==='Pending review');const fl=q.filter(a=>a.type!=='LMS'&&duesOf(a)).length;return box(`${q.length} application${q.length===1?'':'s'} to review`,`${fl} flagged for dues owed`,[['apps','Review applications']])}
+ const due=ms.filter(m=>discOf(m)&&!S.paidOut[m]);return box(`$${due.reduce((t,m)=>t+discOf(m),0)} in discounts to pay out`,`${due.length} member${due.length===1?'':'s'} not paid out yet`,[['disc','Discount list']])}
 function dirCard(){const q=S.hours.filter(h=>h.st==='Pending'&&APPROVER[h.cat]===S.committee).length;const mine=S.events.filter(e=>e.by===S.committee);const pend=mine.filter(e=>e.status==='Pending review').length,back=mine.filter(e=>e.status==='Sent back').length;
  return `<div class="card" style="border-color:#D9C79A;background:#FFFCF5"><div class="lbl">Director tools · ${dirName()}</div><div class="big" style="font-size:23px">${q} hour submission${q===1?'':'s'} to approve</div><div class="sub">Your events: ${pend} pending review · ${back} sent back</div><div class="row dc" style="margin-top:10px;gap:8px"><button class="btn sm" data-a="dgo|dhome">My events</button><button class="btn sm" data-a="dgo|create">New event</button><button class="btn sm" data-a="dgo|hours">Approve hours</button></div>${mob()?'':'<div class="muted" style="margin-top:8px">Opens on your laptop, on the right.</div>'}</div>`}
 const MS={};
@@ -287,7 +295,7 @@ MS.home=()=>{
  const used=myAbs(),lim=limitOf(ME),good=used<=lim,mx=E('mixer'),r=S.rsvp.mixer;
  const fees=owedFees();
  return `<div class="mt"><div class="grow"><div class="muted">Alpha Kappa Psi · Pi Rho</div><h1 style="font-size:34px">December 2026</h1></div><button class="av" data-a="sheet|me" aria-label="Your profile">MH</button></div>
- ${S.role==='director'?dirCard():''}
+ ${S.role!=='member'?roleCard():''}
  <div class="card"><div class="lbl">Standing</div><div class="big"><span class="dot${good?'':' r'}"></span>${good?'Good standing':'Not in good standing'}</div><div class="sub"><b style="color:var(--goldink)">${used}</b> of ${lim} absences used</div><button class="btn sm" style="margin-top:10px" data-a="go|standing">View standing</button></div>
  <div class="card"><div class="lbl">Dues</div>${duesOwed()?'<div class="big" style="color:var(--goldink)">$270 owed by Dec 15</div>':'<div class="big"><span class="dot"></span>Paid for this semester</div>'}<div class="sub">Status from Billhighway</div><button class="btn sm" style="margin-top:10px" data-a="tab|dues">View dues status</button></div>
  ${fees.map(e=>`<div class="card" style="border-color:#E3D3AC;background:#FFFCF5"><div class="lbl">Event fee</div><div class="big" style="font-size:22px;color:var(--goldink)">$${e.fee} owed · ${esc(e.name)}</div><div class="sub">${S.rsvp[e.id].requested?'Your host admitted you without payment, so the fee was requested.':'You chose pay later.'}</div><button class="btn gold sm" style="margin-top:10px" data-a="go|pay|${e.id}|home">Pay $${e.fee} now</button></div>`).join('')}
@@ -570,7 +578,7 @@ function demoBar(){const roles=[['member','Member'],['director','Director'],['bi
  return `<span class="tag">DEMO</span><b>Demo controls</b><span style="color:#9AA2B4">not part of the app</span><button class="dbtn mtoggle" data-a="demoOpen" aria-expanded="${S.demoOpen}">${S.demoOpen?'Hide':'Show'} controls</button>
  <div class="grp"><span>View as</span><div class="seg">${roles.map(([k,l])=>`<button aria-pressed="${S.role===k}" data-a="role|${k}">${l}</button>`).join('')}</div></div>
  <div class="grp"><span>Michael's situation</span><div class="seg">${sits.map(([k,l])=>`<button aria-pressed="${S.sit===k}" data-a="sit|${k}">${l}</button>`).join('')}</div></div>
- ${S.role==='director'&&mob()?`<div class="grp"><button class="dbtn${S.lapMob?' on':''}" data-a="lapMob" aria-pressed="${S.lapMob}">${S.lapMob?'Back to your phone':'Switch to laptop tools'}</button></div>`:''}
+ ${S.role!=='member'&&mob()?`<div class="grp"><button class="dbtn${S.lapMob?' on':''}" data-a="lapMob" aria-pressed="${S.lapMob}">${S.lapMob?'Back to your phone':'Switch to laptop tools'}</button></div>`:''}
  ${S.role==='member'?`<div class="grp"><button class="dbtn${(mob()?S.hostMob:S.host)?' on':''}" data-a="host" aria-pressed="${mob()?S.hostMob:S.host}">${mob()?(S.hostMob?'Back to Michael\'s phone':'Switch to door host phone'):(S.host?'Hide':'Show')+' door host phone'}</button></div>`:''}
  <span class="sp"></span><div class="grp"><button class="dbtn" data-a="notes">Demo notes</button><button class="dbtn" data-a="reset">Reset demo</button></div>`}
 function notesHTML(){return S.notesOpen?`<div class="notes" data-a="notes"><div data-stop="1" role="dialog" aria-modal="true"><h3>Demo notes</h3>
@@ -598,10 +606,10 @@ function render(){
  if(S.role==='member'){
   if(mob()) h=S.hostMob?`<div class="dev">${hostPhone()}</div>`:`<div class="dev">${memberPhone()}</div>`;
   else h=`<div class="dev"><div class="cap">Michael Hong's phone</div>${memberPhone()}</div>${S.host?`<div class="dev"><div class="cap">Door host's phone</div>${hostPhone()}</div>`:''}`;
- } else if(S.role==='director'){
+ } else {
   if(mob()) h=S.lapMob?`<div class="dev" style="position:relative">${laptop()}</div>`:`<div class="dev">${memberPhone()}</div>`;
-  else h=`<div class="dev"><div class="cap">Your phone · Michael Hong, ${esc(dirName())}</div>${memberPhone()}</div><div class="dev" style="position:relative"><div class="cap">Your laptop · director tools</div>${laptop()}</div>`;
- } else h=`<div class="dev" style="position:relative">${laptop()}</div>`;
+  else h=`<div class="dev"><div class="cap">Your phone · Michael Hong, ${esc(roleName())}</div>${memberPhone()}</div><div class="dev" style="position:relative"><div class="cap">Your laptop · ${esc(roleName())} tools</div>${laptop()}</div>`;
+ }
  $('#fit').innerHTML=h;$('#notes').innerHTML=notesHTML();
  document.querySelectorAll('[data-scroll]').forEach(el=>{if(sc[el.dataset.scroll])el.scrollTop=sc[el.dataset.scroll]});
  if(fid){const el=document.getElementById(fid);if(el&&el.focus)el.focus({preventScroll:true})}
@@ -609,8 +617,8 @@ function render(){
 }
 function fit(){const st=$('#stage'),box=$('#fitbox'),f=$('#fit');const dh=$('#demo').offsetHeight;st.style.height=(innerHeight-dh)+'px';
  f.style.transform='none';
- if(mob()&&(S.role==='member'||(S.role==='director'&&!S.lapMob))){const ph=f.querySelector('.phone');if(ph){ph.style.height=(innerHeight-dh)+'px'}box.style.width=innerWidth+'px';box.style.height=(innerHeight-dh)+'px';return}
- const w=f.scrollWidth,hh=f.scrollHeight+(S.role==='member'||S.role==='director'?28:0);const k=Math.min(1,(st.clientWidth-40)/w,(innerHeight-dh-40)/hh);
+ if(mob()&&(S.role==='member'||(S.role!=='member'&&!S.lapMob))){const ph=f.querySelector('.phone');if(ph){ph.style.height=(innerHeight-dh)+'px'}box.style.width=innerWidth+'px';box.style.height=(innerHeight-dh)+'px';return}
+ const w=f.scrollWidth,hh=f.scrollHeight+28;const k=Math.min(1,(st.clientWidth-40)/w,(innerHeight-dh-40)/hh);
  f.style.transform=`scale(${k})`;box.style.width=w*k+'px';box.style.height=hh*k+'px'}
 addEventListener('resize',render);
 
