@@ -239,7 +239,7 @@ let S=seed();applySit();
 
 function applySit(){
  S.rsvp.mixer=S.sit==='paid'?{going:true,paid:true}:S.sit==='fee'?{going:true,paid:false}:undefined;
- S.checkin=null;S.res=null;S.scans=S.scans.filter(x=>x.n!==ME);S.count=22;
+ S.checkin=null;S.res=null;S.scans=[{n:'A. Souza',st:'ok',t:'6:38 PM'},{n:'J. Ibarra',st:'fee',t:'6:36 PM'}];S.count=22;
  S.hours=S.hours.filter(h=>!(h.m===ME&&h.ev==='Professionalism Mixer'));
 }
 const E=id=>S.events.find(e=>e.id===id);
@@ -381,10 +381,10 @@ MS.chapter=()=>{const c=S.chapter;
  <div class="dash" style="font:14px system-ui,sans-serif;color:var(--ink2)"><div style="margin-bottom:8px">Demo only: where is your phone?</div><div class="seg" style="background:#ECE8DE"><button aria-pressed="${S.chapterAt==='here'}" style="color:var(--ink)" data-a="chapterAt|here">At the meeting</button><button aria-pressed="${S.chapterAt==='far'}" style="color:var(--ink)" data-a="chapterAt|far">Somewhere else</button></div></div>
  <button class="btn gold full" style="margin-top:auto" data-a="chapterGo">Check in</button>`};
 
-MS.hours=()=>{const mine=S.hours.filter(h=>h.m===ME).slice().reverse();const q=CATS.filter(c=>hrsOf(ME,c)>=3).length;
+MS.hours=()=>{const mine=S.hours.filter(h=>h.m===ME).slice().reverse();const q=CATS.filter(c=>hrsOf(ME,c)>=3).length;const noDisc=tenureOf(ME)?'Tenure members don\'t get category discounts.':'';
  return `${rootTop('This semester','Hours')}
- <div class="card">${CATS.map(c=>{const h=hrsOf(ME,c);return `<div style="margin:6px 0 12px"><div class="row" style="justify-content:space-between"><span>${c}</span><span class="${h>=3?'':'muted'}">${h>=3?'<span class="dot"></span>':''}${h} of 3 hrs</span></div><div class="meter${h>=3?'':' g'}"><i style="width:${Math.min(100,h/3*100)}%"></i></div></div>`}).join('')}
- <div class="kv" style="border-top:1px solid var(--line)"><span>Discount so far</span><span><b>$${Math.min(60,q*15)}</b> (${q} of 4 categories)</span></div></div>
+ <div class="card">${CATS.map(c=>{const h=hrsOf(ME,c);return `<div style="margin:6px 0 12px"><div class="row" style="justify-content:space-between"><span>${c}</span><span class="${h>=3?'':'muted'}">${h>=3?`<span class="dot"></span>${h} hrs, earned`:`${h} of 3 hrs`}</span></div><div class="meter${h>=3?'':' g'}"><i style="width:${Math.min(100,h/3*100)}%"></i></div></div>`}).join('')}
+ <div class="kv" style="border-top:1px solid var(--line)"><span>Discount so far</span><span><b>$${discOf(ME)}</b> (${q} of 4 categories)</span></div>${noDisc?`<div class="muted">${noDisc}</div>`:''}</div>
  <p class="muted" style="margin:0">$15 off for each category with 3 or more hours, up to $60, paid by the Finance Chair at semester end. Hours never affect your standing.</p>
  <button class="btn gold full" data-a="go|submit">Submit hours</button>
  <h3 style="font-size:20px;margin-top:4px">Your hours</h3>
@@ -409,7 +409,7 @@ MS.hoursDone=p=>{const h=S.hours.find(x=>x.id===p.id);return `${mtop('Hours')}<d
  <div class="card" style="padding:4px 18px">${kv('Event',esc(h.ev))}${kv('Date',esc(h.d))}${kv('Category',h.cat)}${kv('Hours',h.h)}${kv('Photo proof','<span class="dot"></span>Attached')}${h.cat==='Fundraising'?kv('Receipt','<span class="dot"></span>Attached'):''}${kv('Status',stChip('Pending'))}</div>
  <div style="margin-top:auto" class="row"><button class="btn ghost" data-a="tab|hours">View my hours</button><button class="btn gold" data-a="tab|home">Done</button></div>`};
 
-MS.standing=()=>{const used=myAbs(),lim=limitOf(ME),good=used<=lim,lms=S.apps.find(a=>a.m===ME&&a.type==='LMS'),ten=S.apps.find(a=>a.m===ME&&a.type==='Tenure');
+MS.standing=()=>{const used=myAbs(),lim=limitOf(ME),good=used<=lim,lms=S.apps.find(a=>a.m===ME&&a.type==='LMS'&&!a.old),ten=S.apps.find(a=>a.m===ME&&a.type==='Tenure'&&!a.old);
  return `${mtop('My standing')}<div class="card"><div class="lbl">Standing</div><div class="big"><span class="dot${good?'':' r'}"></span>${good?'Good standing':'Not in good standing'}</div><div class="sub" style="margin-bottom:8px">${used} of ${lim} absences used${lmsOf(ME)?` (5 + ${lmsOf(ME)} from LMS)`:''}</div><div class="meter${good?'':' r'}"><i style="width:${Math.min(100,used/lim*100)}%"></i></div><div class="muted" style="margin-top:8px">Updated weekly. Last update ${S.standRun}.</div></div>
  <div class="card" style="padding:4px 18px">${S.abs.map(a=>kv(`${a.d} · ${a.w}`,`<b style="color:${a.n<0?'var(--ok)':'var(--ink)'}">${a.n>0?'+':''}${a.n}</b>`)).join('')}</div>
  <p class="muted" style="margin:0">Only missed chapter meetings (1) and rituals (2) count. Excused or not doesn't matter. Hours never affect standing.</p>
@@ -418,8 +418,8 @@ MS.standing=()=>{const used=myAbs(),lim=limitOf(ME),good=used<=lim,lms=S.apps.fi
  <div class="card" style="padding:4px 18px">${kv('LMS',lms?stChip(lms.st)+(lms.st==='Approved'?` +${lms.granted}`:''):'None')}${kv('Tenure',ten?stChip(ten.st):'None')}</div>
  <div class="row"><button class="btn ghost" data-a="go|lms">Apply for LMS</button><button class="btn ghost" data-a="go|tenure">Apply for tenure</button></div>`};
 
-MS.lms=()=>{const a=S.apps.find(a=>a.m===ME&&a.type==='LMS');
- if(a) return `${mtop('Leave of absence (LMS)')}<h1 style="font-size:30px">Your LMS application</h1><div class="card" style="padding:4px 18px">${kv('Status',stChip(a.st))}${kv('Submitted',a.sub)}${kv('Requested',a.req+' extra absences')}${a.st==='Approved'?kv('Approved',a.granted+' extra absences'):''}${kv('Semester',a.sem)}</div>${a.st==='Approved'?`<div class="note ok">Your absence limit this semester is now ${limitOf(ME)}.</div>`:a.st==='Denied'?'<div class="note r">J-Board denied this request. Your limit stays at 5.</div>':'<div class="note g">J-Board reviews LMS requests. You\'ll see the decision here.</div>'}<button class="btn gold full" style="margin-top:auto" data-a="back">Back to standing</button>`;
+MS.lms=()=>{const a=S.apps.find(a=>a.m===ME&&a.type==='LMS'&&!a.old);
+ if(a) return `${mtop('Leave of absence (LMS)')}<h1 style="font-size:30px">Your LMS application</h1><div class="card" style="padding:4px 18px">${kv('Status',stChip(a.st))}${kv('Submitted',a.sub)}${kv('Requested',a.req+' extra absences')}${a.st==='Approved'?kv('Approved',a.granted+' extra absences'):''}${kv('Semester',a.sem)}</div>${a.st==='Approved'?`<div class="note ok">Your absence limit this semester is now ${limitOf(ME)}.</div>`:a.st==='Denied'?'<div class="note r">J-Board denied this request. Your limit stays at 5.</div><button class="btn ghost full" data-a="reapply|LMS">Apply again</button>':'<div class="note g">J-Board reviews LMS requests. You\'ll see the decision here.</div>'}<button class="btn gold full" style="margin-top:auto" data-a="back">Back to standing</button>`;
  S.ui.lms=S.ui.lms||{sem:'This semester',req:'',why:'',file:''};const errN=Object.keys(S.errs).length;
  return `${mtop('Leave of absence (LMS)')}<h1 style="font-size:30px">Apply for LMS</h1><p class="sub" style="margin:0">An LMS adds 3 to 5 absences for one semester. J-Board approves or adjusts the number. You keep your dues discounts.</p>
  ${errN?`<div class="note r">Fix ${errN===1?'1 thing':errN+' things'} below, then submit again.</div>`:''}
@@ -428,8 +428,8 @@ MS.lms=()=>{const a=S.apps.find(a=>a.m===ME&&a.type==='LMS');
  ${fld('Supporting document',filebox('ui.lms.file','Add file'),'file',true)}
  <div class="row" style="margin-top:auto"><button class="btn ghost" data-a="back">Cancel</button><button class="btn gold" data-a="applyLMS">Submit to J-Board</button></div>`};
 
-MS.tenure=()=>{const a=S.apps.find(a=>a.m===ME&&a.type==='Tenure');
- if(a) return `${mtop('Tenure')}<h1 style="font-size:30px">Your tenure application</h1><div class="card" style="padding:4px 18px">${kv('Status',stChip(a.st))}${kv('Submitted',a.sub)}${kv('Dues balance',duesOwed()?'<span class="dot r"></span>$270 owed':'<span class="dot"></span>$0')}</div>${a.st==='Pending review'&&duesOwed()?'<div class="note r">J-Board can\'t approve tenure while Billhighway shows dues owed.</div>':''}${a.st==='Approved'?'<div class="note ok">Tenure approved. Your dues are $200 instead of $270. Category discounts no longer apply.</div>':''}<button class="btn gold full" style="margin-top:auto" data-a="back">Back</button>`;
+MS.tenure=()=>{const a=S.apps.find(a=>a.m===ME&&a.type==='Tenure'&&!a.old);
+ if(a) return `${mtop('Tenure')}<h1 style="font-size:30px">Your tenure application</h1><div class="card" style="padding:4px 18px">${kv('Status',stChip(a.st))}${kv('Submitted',a.sub)}${kv('Dues balance',duesOwed()?'<span class="dot r"></span>$270 owed':'<span class="dot"></span>$0')}</div>${a.st==='Pending review'&&duesOwed()?'<div class="note r">J-Board can\'t approve tenure while Billhighway shows dues owed.</div>':''}${a.st==='Denied'?'<div class="note r">J-Board denied this application.</div><button class="btn ghost full" data-a="reapply|Tenure">Apply again</button>':''}${a.st==='Approved'?'<div class="note ok">Tenure approved. Your dues are $200 instead of $270. Category discounts no longer apply.</div>':''}<button class="btn gold full" style="margin-top:auto" data-a="back">Back</button>`;
  S.ui.ten=S.ui.ten||{why:''};
  return `${mtop('Tenure')}<h1 style="font-size:30px">Apply for tenure</h1>
  <div class="card" style="padding:4px 18px">${kv('<span class="dot"></span>2+ years in chapter','Yes, joined Fall 2024')}${kv(`<span class="dot${duesOwed()?' r':''}"></span>No dues owed`,duesOwed()?'$270 owed':'Yes')}</div>
@@ -478,7 +478,8 @@ function hostPhone(){const latest=S.scans.find(x=>x.st==='fee');
 
 /* ---------- LAPTOP ---------- */
 const LS={};
-const canLBack=()=>(S.lhist[S.role]||[]).some(x=>!(['create','edit'].includes(x.s)&&!S.draft));
+const okEntry=x=>!(x.s==='create'&&!(S.draft&&!S.draft.id))&&!(x.s==='edit'&&!(S.draft&&S.draft.id));
+const canLBack=()=>(S.lhist[S.role]||[]).some(okEntry);
 const crumbs=(...c)=>`<div class="crumbs">${canLBack()?'<button class="btn ghost sm" style="margin-right:8px;font-weight:700" data-a="lback">Back</button>':''}${c.map((x,i)=>i===c.length-1?`<span class="cur">${x[0]}</span>`:`<button data-a="${x[1]}">${x[0]}</button><i>›</i>`).join('')}</div>`;
 
 function eventForm(isEdit){const d=S.draft,ov=overlaps(d,isEdit?d.id:null);const errN=Object.keys(S.errs).filter(k=>k!=='ovl').length;
@@ -548,7 +549,7 @@ LS.standing=()=>{const ms=['M. Hong','A. Souza','L. Ibarra-Lazaro','J. Ibarra','
  return `${crumbs(['Yellow Rose'],['Standing report'])}<div class="row" style="justify-content:space-between;margin-bottom:12px"><div><h1 style="font-size:32px">Standing report</h1><div class="muted">Updated weekly after directors update attendance. Last update ${S.standRun}.</div></div><button class="btn" style="flex:none" data-a="runStanding">Run weekly update</button></div>
  <div class="card" style="padding:6px 14px"><table><thead><tr><th>Member</th><th class="n">Absences</th><th class="n">Limit</th><th>LMS</th><th>Standing</th></tr></thead><tbody>${ms.map(m=>{const a=absOf(m),l=limitOf(m);return `<tr><td>${m}${m===ME?' <span class="muted">(demo member)</span>':''}</td><td class="n">${a}</td><td class="n">${l}</td><td>${lmsOf(m)?'+'+lmsOf(m):'<span class="muted">None</span>'}</td><td>${a<=l?'<span class="chip ok">Good standing</span>':'<span class="chip r">Not in good standing</span>'}</td></tr>`}).join('')}</tbody></table></div>
  <p class="muted">${bad} of ${ms.length} members not in good standing. Only chapter meetings (1) and rituals (2) count. Hours never affect standing.</p>
- <div class="cols" style="margin-top:6px"><div class="card"><h3 style="font-size:20px;margin-bottom:10px">Record a makeup</h3><div class="grid2">${fld('Member',sel('ui.mk.m',ms,'Choose'),'mkm')}${fld('Makeup',sel('ui.mk.t',['E-board meeting','Pledge meeting']),'mkt')}</div><button class="btn sm" style="margin-top:12px" data-a="makeup">Record makeup (cancels 1 absence)</button></div>
+ <div class="cols" style="margin-top:6px"><div class="card"><h3 style="font-size:20px;margin-bottom:10px">Record a makeup</h3><div class="grid2">${fld('Member',sel('ui.mk.m',ms,'Choose'),'m')}${fld('Makeup',sel('ui.mk.t',['E-board meeting','Pledge meeting']),'mkt')}</div><button class="btn sm" style="margin-top:12px" data-a="makeup">Record makeup (cancels 1 absence)</button></div>
  <div class="card"><h3 style="font-size:20px;margin-bottom:10px">Lists for the board</h3><p class="muted" style="margin:0 0 10px">Mid-semester and semester-end standing lists.</p><button class="btn ghost sm" data-a="sendList">Send mid-semester list to the board</button></div></div>`};
 
 LS.apps=()=>{const s=S.apps.find(a=>a.id===S.ui.asel)||S.apps.find(a=>a.st==='Pending review')||S.apps[0];
@@ -600,7 +601,7 @@ function notesHTML(){return S.notesOpen?`<div class="notes" data-a="notes"><div 
  <li>Paying an event fee is a fake confirmation with a "card on file". No real payment.</li>
  <li>The QR scan is an animation, and the chapter location check uses a demo toggle.</li>
  <li>Check-in credits hours equal to the event length (1.5 hours for the Mixer).</li>
- <li>Locations, the Alumni Career Panel's $10 fee and Zoom link, R. Castillo, and past events (Fall Food Drive, Bake Sale) are sample data.</li>
+ <li>Locations, the Alumni Career Panel's $10 fee and Zoom link, R. Castillo, and the past events in Submit hours are sample data.</li>
  <li>A flagged demit application can still be approved by J-Board after review.</li>
  <li>Chapter meeting check-in isn't blocked by unpaid dues, since attendance drives standing.</li>
  <li>Sign-in is simplified to chapter email plus this phone. Linking a new phone goes through the VP of Tech.</li>
@@ -653,11 +654,11 @@ const A={
  rsvp(id){const e=E(id);if(e.fee&&!S.ui.pay){S.errs={pay:'Choose pay now or pay later.'};return}
   if(e.fee&&S.ui.pay==='now'){A.go('pay',id,'rsvp');return}
   S.rsvp[id]={going:true,paid:!e.fee};S.stack[S.stack.length-1]={s:'rsvpDone',p:{id}}},
- notGoing(id){S.rsvp[id]={going:false};toast("Got it. You're on the Not going list.")},
- changeRsvp(id){delete S.rsvp[id];S.ui.pay=null},
+ notGoing(id){const r=S.rsvp[id]||{};S.rsvp[id]={going:false,paid:!!r.paid};toast(r.paid?"Got it. You're on the Not going list. Your fee stays paid if you change your mind.":"Got it. You're on the Not going list.")},
+ changeRsvp(id){const r=S.rsvp[id];if(r&&r.paid){S.rsvp[id]={going:true,paid:true};toast("You're going again. Your fee is already paid.")}else delete S.rsvp[id];S.ui.pay=null},
  payConfirm(id,then){const r=S.rsvp[id]||{};S.rsvp[id]={...r,going:true,paid:true,requested:false};const e=E(id);
   if(then==='rsvp'){S.stack.pop();S.stack[S.stack.length-1]={s:'rsvpDone',p:{id}};return}
-  if(then==='checkin'){S.stack.pop();admit(false);S.res='ok';return}
+  if(then==='checkin'){S.stack.pop();if(S.checkin){S.checkin.admitted=false;setScan('ok')}else admit();S.res='ok';return}
   S.stack.pop();if(cur().s==='result')S.stack=[{s:'home'}],S.tab='home';toast(`Paid $${e.fee} for ${e.name}.`)},
  scan(wrong){S.sheet=null;clearTimeout(scanT);if(cur().s!=='scan')S.stack.push({s:'scan'});const w=wrong==='wrong';
   scanT=setTimeout(()=>{if(cur().s!=='scan')return;doCheckin(w);S.stack[S.stack.length-1]={s:'result'};render()},1700)},
@@ -679,12 +680,13 @@ const A={
  logout(){S.sheet=null;S.thist=[];S.stack=[{s:'login'}]},
  /* laptop */
  lgo(s,p){const h=S.lhist[S.role]||(S.lhist[S.role]=[]);if(S.l[S.role]!==s||S.lp!==p){h.push({s:S.l[S.role],p:S.lp});if(h.length>30)h.shift()}S.l[S.role]=s;S.lp=p;S.errs={};S.ui.sb=false},
- lback(){const h=S.lhist[S.role]||[];let x=h.pop();while(x&&['create','edit'].includes(x.s)&&!S.draft)x=h.pop();if(x){S.l[S.role]=x.s;S.lp=x.p}S.errs={};S.ui.sb=false},
+ lback(){const h=S.lhist[S.role]||[];let x=h.pop();while(x&&!okEntry(x))x=h.pop();if(x){S.l[S.role]=x.s;S.lp=x.p}S.errs={};S.ui.sb=false},
+ reapply(t){const a=S.apps.find(a=>a.m===ME&&a.type===t&&!a.old);if(a)a.old=true;S.errs={}},
  seenAll(){myUpdates().forEach(u=>S.seen[u.k]=true)},
  newEvent(){S.draft={id:null,name:'',cat:ECATS.includes(S.committee)?S.committee:'',date:'',start:'',end:'',loc:'',zoom:'',attire:'Casual',access:'Open',fee:'0',bigs:[]};S.ui.calM='2026-12';A.lgo('create')},
  editEvent(id){const e=E(id);S.draft={...e,fee:String(e.fee),bigs:[...(e.bigs||[])]};S.ui.calM=e.date.slice(0,7);A.lgo('edit')},
  pickDate(d){S.draft.date=d;delete S.errs.date},calM(m){S.ui.calM=m},
- saveEvent(){const d=S.draft,e={};if(!d.name.trim())e.name='Add an event name.';if(!d.cat)e.cat='Choose a category.';if(!d.date)e.date='Pick a date.';if(!d.start)e.start='Pick a start time.';if(!d.end)e.end='Pick an end time.';
+ saveEvent(){const d=S.draft,e={};if(!d.name.trim())e.name='Add an event name.';if(!d.cat)e.cat='Choose a category.';if(!d.date)e.date='Pick a date.';else if(d.date<'2026-12-10')e.date='Pick today or a later date.';if(!d.start)e.start='Pick a start time.';if(!d.end)e.end='Pick an end time.';
   if(d.start&&d.end&&d.end<=d.start)e.end='End must be after start.';if(!d.loc.trim()&&!d.zoom.trim())e.loc='Add a location or a Zoom link.';if(d.cat==='Pledge meeting'&&!d.bigs.length)e.bigs='Pick at least one big.';
   S.errs=e;if(Object.keys(e).length)return;if(overlaps(d,d.id).length){toast("Can't save. Pick a time that doesn't overlap.");return}
   const ev={...d,fee:+d.fee,status:'Pending review',by:S.committee};delete ev.note;
@@ -698,7 +700,7 @@ const A={
  sbOpen(){S.ui.sb=true;S.ui.sbNote=''},sbCancel(){S.ui.sb=false;S.errs={}},
  sendBack(id){if(!(S.ui.sbNote||'').trim()){S.errs={sbNote:'Add a note so the director knows what to change.'};return}const e=E(id);e.status='Sent back';e.note=S.ui.sbNote;e.reviewed=true;S.ui.sb=false;S.errs={};toast(`Sent back to the ${e.by} director.`)},
  runStanding(){S.standRun='Thu, Dec 10, 6:45 PM';toast('Standing updated for 5 members.')},
- makeup(){const mk=S.ui.mk||{};if(!mk.m){S.errs={mkm:'Choose a member.'};return}S.errs={};const t=mk.t||'E-board meeting';
+ makeup(){const mk=S.ui.mk||{};if(!mk.m){S.errs={m:'Choose a member.'};return}S.errs={};const t=mk.t||'E-board meeting';
   if(absOf(mk.m)<=0){toast(`${mk.m} has no absences to cancel.`);return}
   if(mk.m===ME)S.abs.push({d:'Dec 10',w:'Makeup: '+t.toLowerCase(),n:-1});else S.others[mk.m]--;toast(`Makeup recorded. ${mk.m} now has ${absOf(mk.m)} absences.`);S.ui.mk={}},
  sendList(){toast('Mid-semester list sent to the board.')},
@@ -723,7 +725,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-s
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-a]')){e.preventDefault();e.target.click()}if(e.key==='Escape'&&(S.sheet||S.notesOpen)){S.sheet=null;S.notesOpen=false;render()}});
 document.addEventListener('input',e=>{const k=e.target.dataset.k;if(k&&!e.target.dataset.r&&e.target.type!=='date'){setP(k,e.target.value)}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.k){setP(t.dataset.k,t.value);if(t.dataset.k==='ui.hr.cat'){const cv=PAST.find(x=>x.n===S.ui.hr.ev);if(cv&&cv.c!==t.value)S.ui.hr.ev='';delete S.errs.ev}if(t.dataset.k==='ui.hr.ev'){const pp=PAST.find(x=>x.n===t.value);if(pp){S.ui.hr.cat=pp.c;delete S.errs.cat}}const f=t.dataset.k.split('.').pop();delete S.errs[f];if(t.dataset.k==='committee'){S.ui.hsel=null;if(['create','edit','saved'].includes(S.l.director))S.l.director='dhome'}if(t.dataset.k==='draft.date'&&t.value)S.ui.calM=t.value.slice(0,7);if(t.dataset.r||t.type==='date')render()}
+ if(t.dataset.k){setP(t.dataset.k,t.value);if(t.dataset.k==='ui.hr.cat'){const cv=PAST.find(x=>x.n===S.ui.hr.ev);if((cv&&cv.c!==t.value)||!t.value)S.ui.hr.ev='';delete S.errs.ev}if(t.dataset.k==='ui.hr.ev'){const pp=PAST.find(x=>x.n===t.value);if(pp){S.ui.hr.cat=pp.c;delete S.errs.cat}}const f=t.dataset.k.split('.').pop();delete S.errs[f];if(t.dataset.k==='committee'){S.ui.hsel=null;if(['create','edit','saved'].includes(S.l.director))S.l.director='dhome'}if(t.dataset.k==='draft.date'&&t.value)S.ui.calM=t.value.slice(0,7);if(t.dataset.r||t.type==='date')render()}
  if(t.dataset.file){setP(t.dataset.file,t.files[0]?t.files[0].name:'');delete S.errs[t.dataset.file.split('.').pop()];render()}
  if(t.dataset.big){const b=S.draft.bigs;const i=b.indexOf(t.dataset.big);if(t.checked&&i<0)b.push(t.dataset.big);if(!t.checked&&i>=0)b.splice(i,1);delete S.errs.bigs}});
 render();
