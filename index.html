@@ -190,7 +190,7 @@ const ECATS=['Professionalism','Philanthropy','Fundraising','Advancement','Marke
 const COMMS=['Brotherhood','Professionalism','Philanthropy','Fundraising','Advancement','Marketing','Business Development Chair'];
 const APPROVER={Professionalism:'Professionalism',Philanthropy:'Philanthropy',Advancement:'Advancement',Fundraising:'Business Development Chair'};
 const approverName=c=>c==='Fundraising'?'the Business Development Chair':'the '+c+' director';
-const PAST=[{n:'Fall Food Drive',d:'Nov 21',c:'Philanthropy'},{n:'Bake Sale',d:'Nov 14',c:'Fundraising'},{n:'Resume Review Night',d:'Nov 5',c:'Professionalism'},{n:'LinkedIn Workshop',d:'Oct 29',c:'Advancement'}];
+const PAST=[{n:'Fall Food Drive',d:'Nov 21',c:'Philanthropy'},{n:'Beach Cleanup',d:'Oct 24',c:'Philanthropy'},{n:'Bake Sale',d:'Nov 14',c:'Fundraising'},{n:'Car Wash',d:'Oct 10',c:'Fundraising'},{n:'Resume Review Night',d:'Nov 5',c:'Professionalism'},{n:'Mock Interviews',d:'Oct 15',c:'Professionalism'},{n:'LinkedIn Workshop',d:'Oct 29',c:'Advancement'},{n:'Headshot Day',d:'Nov 18',c:'Advancement'}];
 const NOW='6:41 PM';
 
 function seed(){return{
@@ -393,9 +393,9 @@ MS.hours=()=>{const mine=S.hours.filter(h=>h.m===ME).slice().reverse();const q=C
 MS.submit=()=>{const f=S.ui.hr||(S.ui.hr={cat:'',ev:'',other:'',date:'',h:'',what:'',photo:'',receipt:''});const errN=Object.keys(S.errs).length;
  return `${mtop('Submit hours')}<h1 style="font-size:30px">Submit hours</h1>
  ${errN?`<div class="note r">Fix ${errN===1?'1 thing':errN+' things'} below, then submit again.</div>`:''}
- ${fld('Event',sel('ui.hr.ev',[...PAST.map(p=>[p.n,p.n+' · '+p.d+(S.hours.some(h=>h.m===ME&&h.ev===p.n&&h.st!=='Rejected')?' (already have hours)':'')]),['other','Other, not on the calendar']],'Choose an event'),'ev')}
  ${fld('Category',sel('ui.hr.cat',CATS,'Choose a category'),'cat')}
- <p class="muted" style="margin:-6px 0 0">Picking a chapter event fills this in. Marketing hours count as Advancement. Brotherhood events earn no hours.</p>
+ <p class="muted" style="margin:-6px 0 0">Marketing hours count as Advancement. Brotherhood events earn no hours.</p>
+ ${fld(f.cat?f.cat+' event':'Event',f.cat?sel('ui.hr.ev',[...PAST.filter(p=>p.c===f.cat).map(p=>[p.n,p.n+' · '+p.d+(S.hours.some(h=>h.m===ME&&h.ev===p.n&&h.st!=='Rejected')?' (already have hours)':'')]),['other','Other '+f.cat.toLowerCase()+' activity']],'Choose an event'):'<select id="i-ui.hr.ev" disabled><option>Choose a category first</option></select>','ev')}
  ${f.ev==='other'?`<div class="grid2">${fld('What was it?',inp('ui.hr.other','Event name'),'other')}${fld('Date',inp('ui.hr.date','','date'),'date')}</div>`:''}
  ${fld('Hours',sel('ui.hr.h',['0.5','1','1.5','2','2.5','3','3.5','4','5','6','8'],'Choose hours'),'h')}
  ${fld('What did you do?',ta('ui.hr.what','One or two sentences',2),'what')}
@@ -723,7 +723,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a],[data-s
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-a]')){e.preventDefault();e.target.click()}if(e.key==='Escape'&&(S.sheet||S.notesOpen)){S.sheet=null;S.notesOpen=false;render()}});
 document.addEventListener('input',e=>{const k=e.target.dataset.k;if(k&&!e.target.dataset.r&&e.target.type!=='date'){setP(k,e.target.value)}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.k){setP(t.dataset.k,t.value);if(t.dataset.k==='ui.hr.ev'){const pp=PAST.find(x=>x.n===t.value);if(pp){S.ui.hr.cat=pp.c;delete S.errs.cat}}const f=t.dataset.k.split('.').pop();delete S.errs[f];if(t.dataset.k==='committee'){S.ui.hsel=null;if(['create','edit','saved'].includes(S.l.director))S.l.director='dhome'}if(t.dataset.k==='draft.date'&&t.value)S.ui.calM=t.value.slice(0,7);if(t.dataset.r||t.type==='date')render()}
+ if(t.dataset.k){setP(t.dataset.k,t.value);if(t.dataset.k==='ui.hr.cat'){const cv=PAST.find(x=>x.n===S.ui.hr.ev);if(cv&&cv.c!==t.value)S.ui.hr.ev='';delete S.errs.ev}if(t.dataset.k==='ui.hr.ev'){const pp=PAST.find(x=>x.n===t.value);if(pp){S.ui.hr.cat=pp.c;delete S.errs.cat}}const f=t.dataset.k.split('.').pop();delete S.errs[f];if(t.dataset.k==='committee'){S.ui.hsel=null;if(['create','edit','saved'].includes(S.l.director))S.l.director='dhome'}if(t.dataset.k==='draft.date'&&t.value)S.ui.calM=t.value.slice(0,7);if(t.dataset.r||t.type==='date')render()}
  if(t.dataset.file){setP(t.dataset.file,t.files[0]?t.files[0].name:'');delete S.errs[t.dataset.file.split('.').pop()];render()}
  if(t.dataset.big){const b=S.draft.bigs;const i=b.indexOf(t.dataset.big);if(t.checked&&i<0)b.push(t.dataset.big);if(!t.checked&&i>=0)b.splice(i,1);delete S.errs.bigs}});
 render();
